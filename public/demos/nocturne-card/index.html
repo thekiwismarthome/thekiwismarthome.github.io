@@ -33,7 +33,9 @@ button, select, input { font: inherit; color: inherit; }
 .seg button[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
 .bar input[type=range] { width: 110px; accent-color: var(--brand); }
 .bar output { font-size: 12.5px; min-width: 2.6em; font-variant-numeric: tabular-nums; }
-.bar .on-sw[hidden] { display: none; }
+.bar .on-sw[hidden], .bar .notch-only[hidden] { display: none; }
+.bar.menubar { position: static; margin-bottom: 12px; }
+.bar.menubar .seg { flex-wrap: wrap; border-radius: 16px; }
 .bar .note { flex-basis: 100%; font-size: 12.5px; color: var(--text2); margin: 0; }
 
 /* the dark glass stage (the cards are made for dark glass themes, so the stage is dark in both site themes) */
@@ -85,6 +87,23 @@ nocturne-card { display: block; }
 
   <h2>Clock</h2>
   <div class="stage"><div class="tiles" id="clocks"></div></div>
+
+  <h2>Floating menu</h2>
+  <div class="bar menubar">
+    <div class="grp"><span class="lbl">Menu style</span>
+      <div class="seg" data-k="menu_style" role="group" aria-label="Menu style">
+        <button data-v="orb">Orb</button><button data-v="liquid">Liquid</button><button data-v="pill">Pill</button><button data-v="dock">Dock</button><button data-v="notch">Notch</button><button data-v="bloom">Bloom</button>
+      </div></div>
+    <div class="grp notch-only"><span class="lbl">Join</span>
+      <div class="seg" data-k="notch_look" role="group" aria-label="How the button joins the bar"><button data-v="swell">Swell</button><button data-v="melt">Melt</button></div></div>
+    <div class="grp notch-only"><label for="rise">Rise</label><input id="rise" type="range" min="0" max="100" value="55"><output id="risev">55</output></div>
+    <div class="grp"><span class="lbl">Edge</span>
+      <div class="seg" data-k="edge" role="group" aria-label="Screen edge"><button data-v="bottom">Bottom</button><button data-v="top">Top</button><button data-v="left">Left</button><button data-v="right">Right</button></div></div>
+    <div class="grp"><span class="lbl">Animation</span>
+      <div class="seg" data-k="animation" role="group" aria-label="Animation"><button data-v="full">Full</button><button data-v="light">Light</button><button data-v="off">Off</button></div></div>
+    <p class="note">Tap the buttons to see each one move. In Bloom, tap the round button to open it. Here the menu is drawn in a box; on a dashboard it floats over the page and opens your pages. If your device asks for reduced motion, the animation stays off.</p>
+  </div>
+  <div class="stage"><div id="menu"></div></div>
 
   <p class="foot">A pretend Home Assistant: the real card file, fake entities that answer taps. Icons are <a href="https://pictogrammers.com/library/mdi/" target="_blank" rel="noopener">Material Design Icons</a>. In your own Home Assistant the card opens the more-info dialog where this page shows a message.</p>
 </div>
@@ -265,6 +284,19 @@ build();
 
 /* ---------------- controls ---------------- */
 const $ = id => document.getElementById(id);
+
+/* the floating menu: preview mode draws it in a box, where a tap only plays the animation */
+const menuCfg = { kind: 'menu', menu_style: 'notch', notch_look: 'swell', rise: 55, edge: 'bottom', animation: 'full', items: [['Home', 'home'], ['Lights', 'lightbulb'], ['Climate', 'thermostat'], ['Weather', 'weather-partly-cloudy'], ['Music', 'music']].map(([name, icon]) => ({ name, icon: 'mdi:' + icon, path: '/demo/' + name.toLowerCase() })) };
+if (['orb', 'liquid', 'pill', 'dock', 'notch', 'bloom'].includes(q.get('menu'))) menuCfg.menu_style = q.get('menu');
+const menuEl = document.createElement('nocturne-card'); menuEl.preview = true; menuEl.setConfig(menuCfg); cards.push(menuEl); $('menu').appendChild(menuEl); menuEl.hass = hass;
+function applyMenu() {
+  menuEl.setConfig(Object.assign({}, menuCfg)); menuEl.refresh();
+  document.querySelectorAll('.menubar .seg').forEach(s => [...s.children].forEach(x => x.setAttribute('aria-pressed', x.dataset.v === menuCfg[s.dataset.k])));
+  document.querySelectorAll('.notch-only').forEach(n => n.hidden = menuCfg.menu_style !== 'notch');
+}
+document.querySelectorAll('.menubar .seg').forEach(s => s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; menuCfg[s.dataset.k] = b.dataset.v; applyMenu(); }));
+$('rise').addEventListener('input', () => { menuCfg.rise = +$('rise').value; $('risev').textContent = $('rise').value; applyMenu(); });
+applyMenu();
 function applySwitch() { TILES.forEach(t => t.sw && t.el.setConfig(Object.assign({}, t.cfg, swCfg()))); document.querySelectorAll('.on-sw').forEach(n => n.hidden = ctl.style === 'standard'); document.querySelectorAll('.gapctl').forEach(n => n.hidden = ctl.style === 'standard' || ctl.style === 'overlap'); }
 $('style').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ctl.style = b.dataset.v; [...$('style').children].forEach(x => x.setAttribute('aria-pressed', x === b)); applySwitch(); });
 [['pos', 'pos'], ['gap', 'gap'], ['soft', 'soft']].forEach(([id, k]) => $(id).addEventListener('input', () => { ctl[k] = +$(id).value; $(id + 'v').textContent = $(id).value; applySwitch(); }));

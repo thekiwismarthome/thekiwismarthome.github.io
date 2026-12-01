@@ -1,11 +1,11 @@
 ---
 title: Nocturne Card
-description: One Home Assistant card for every glass tile, lights, climate, media, weather, people, a clock and more. Try every card in your browser first.
+description: One Home Assistant card for every glass tile, lights, climate, media, weather, people, a clock, a floating menu and more. Try it in your browser first.
 ---
 
 # Nocturne Card
 
-One Home Assistant card for every glass tile on a dashboard: lights, switches, fans, covers, climate, media players, weather, locks, vacuums, people, a clock and more. You pick a **kind**, pick an **entity of that kind**, and set the options. The entity picker only offers entities of the right type, so a Light card only lists lights.
+One Home Assistant card for every glass tile on a dashboard: lights, switches, fans, covers, climate, media players, weather, locks, vacuums, people, a clock, a floating menu and more. You pick a **kind**, pick an **entity of that kind**, and set the options. The entity picker only offers entities of the right type, so a Light card only lists lights.
 
 <div class="kh-meta">
   <a class="primary" href="https://my.home-assistant.io/redirect/hacs_repository/?owner=thekiwismarthome&repository=nocturne-card&category=plugin">Open in HACS</a>
@@ -16,13 +16,50 @@ One Home Assistant card for every glass tile on a dashboard: lights, switches, f
 
 ## Try it first
 
-This is the real card, running in your browser against a pretend Home Assistant. Tap a light, drag a slider, press and hold a light for its colour wheel, turn the dial on the air conditioner, skip a track. Change the switch style and the tile width at the top to see how it behaves on a phone.
+This is the real card, running in your browser against a pretend Home Assistant. Tap a light, drag a slider, press and hold a light for its colour wheel, turn the dial on the air conditioner, skip a track, try the floating menu at the bottom. Change the switch style and the tile width at the top to see how it behaves on a phone.
 
-<DemoFrame src="/demos/nocturne-card/" :height="2300" title="Nocturne Card demo" />
+<DemoFrame src="/demos/nocturne-card/" :height="2900" title="Nocturne Card demo" />
 
 ::: info What the demo is
 The same `nocturne-card.js` file you install, with made-up entities that answer taps. In your own Home Assistant the info button opens the usual more-info dialog; here it shows a message. The glass look is made for the Nocturne themes and falls back to your own theme's colours, so it still looks fine on any other theme.
 :::
+
+## Floating menu
+
+A menu that floats over the dashboard, to the right of the sidebar and below the header. Choose one of six styles, put it on any edge (with a different edge on phones), and set the animation to **Full**, **Light** or **Off** for slower devices. Leave the buttons empty to list the dashboard's own pages, or add your own pages and actions. [Try it in the demo](#try-it-first).
+
+| Style | Look |
+| --- | --- |
+| Orb | The chosen button lifts out as a glowing ball. |
+| Liquid | A highlight stretches across to the new button. |
+| Growing pill | The chosen button opens out to show its name. |
+| Dock | Buttons swell under your finger or pointer, and hop when chosen. |
+| Notch | The chosen button rises out of the bar, joined to it by light in its own colour, as a **swell** or a **melt**. Sliders set how far it rises and how strong the glow is. |
+| Bloom | One round button that fans the others out, and closes by itself after a few seconds. |
+
+```yaml
+type: custom:nocturne-card
+kind: menu
+menu_style: notch        # orb (default) | liquid | pill | dock | notch | bloom
+animation: full          # full | light | off
+edge: bottom             # bottom | top | left | right
+items:                   # leave out to show the pages of this dashboard
+  - name: Home
+    icon: mdi:home
+    path: /lovelace/home
+  - name: Movie
+    icon: mdi:movie-open
+    action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.movie } }
+```
+
+Add the card to each page that should show the menu, and put it last.
+
+## A simpler editor
+
+- Only the options that change something with your current choices are listed.
+- Pick the main entity and the related sensors from the same device (battery, bin full, range and so on) are filled in. Each list shows that device's own entities first, and anything you choose yourself is kept.
+- Small tiles can show a **large, see-through icon** behind the text, and hide their name.
+- Most cards can have a **transparent background**.
 
 ## The big switch
 
@@ -79,7 +116,7 @@ entity: light.lounge
 </div>
 </div>
 
-Needs Home Assistant 2024.8 or newer. The current release is `2026.11.5`. To install by hand, copy `nocturne-card.js` from the [latest release](https://github.com/thekiwismarthome/nocturne-card/releases) into `config/www/` and add `/local/nocturne-card.js` as a JavaScript module resource.
+Needs Home Assistant 2024.8 or newer. The current release is `2026.11.12`. To install by hand, copy `nocturne-card.js` from the [latest release](https://github.com/thekiwismarthome/nocturne-card/releases) into `config/www/` and add `/local/nocturne-card.js` as a JavaScript module resource.
 
 ## The kinds
 
@@ -104,7 +141,11 @@ Needs Home Assistant 2024.8 or newer. The current release is `2026.11.5`. To ins
 | `person` | `person.*` | One person: avatar ring, where they are, distance from home, phone battery. |
 | `family` | `person.*` | Everyone in one row, with "2 of 4 home". |
 | `actions` | `scene`, `script`, `button` | A grid of round buttons. |
-| `clock` | none | Digital or analogue, for any time zone. Warm by day, cool at night, with a next-alarm chip and a timer countdown. |
+| `clock` | none | Digital or analogue, for any time zone. Warm by day, cool at night, with the weather, a next-alarm chip and a timer countdown. Small, wide or slim. |
+| `menu` | none | The [floating menu](#floating-menu). |
+| `shortcut` | none | A tile that runs any tap action: go to a page, play a radio station, call a script. It can be a picture button. |
+| `chores` | none | One child's chore progress and stars, from [KSH Family Hub](/projects/ksh-family-hub). |
+| `intercom` | none | A tile for the Kiosk Satellite / ESPHome intercom, to ring another screen. |
 
 Every card also has a **background image** option (image, opacity, size, position, blur and a darken switch) and the usual name, icon, tap and hold options. Small tiles are square by default, so a row of them lines up like a grid whatever the screen width.
 
