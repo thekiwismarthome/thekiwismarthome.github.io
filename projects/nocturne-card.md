@@ -116,7 +116,7 @@ entity: light.lounge
 </div>
 </div>
 
-Needs Home Assistant 2024.8 or newer. The current release is `2026.11.12`. To install by hand, copy `nocturne-card.js` from the [latest release](https://github.com/thekiwismarthome/nocturne-card/releases) into `config/www/` and add `/local/nocturne-card.js` as a JavaScript module resource.
+Needs Home Assistant 2024.8 or newer. The current release is `2026.11.13`. To install by hand, copy `nocturne-card.js` from the [latest release](https://github.com/thekiwismarthome/nocturne-card/releases) into `config/www/` and add `/local/nocturne-card.js` as a JavaScript module resource.
 
 ## The kinds
 
