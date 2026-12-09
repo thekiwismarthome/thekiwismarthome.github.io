@@ -1,9 +1,9 @@
 ---
-title: Nocturne Card
+title: Nocturne Tile & Pill Card
 description: One Home Assistant card for every glass tile, lights, climate, media, weather, people, a clock, a floating menu and more. Try it in your browser first.
 ---
 
-# Nocturne Card
+# Nocturne Tile & Pill Card
 
 One Home Assistant card for every glass tile on a dashboard: lights, switches, fans, covers, climate, media players, weather, locks, vacuums, people, a clock, a floating menu and more. You pick a **kind**, pick an **entity of that kind**, and set the options. The entity picker only offers entities of the right type, so a Light card only lists lights.
 
@@ -18,7 +18,7 @@ One Home Assistant card for every glass tile on a dashboard: lights, switches, f
 
 This is the real card, running in your browser against a pretend Home Assistant. Tap a light, drag a slider, press and hold a light for its colour wheel, turn the dial on the air conditioner, skip a track, try the floating menu at the bottom. Change the switch style and the tile width at the top to see how it behaves on a phone.
 
-<DemoFrame src="/demos/nocturne-card/" :height="2900" title="Nocturne Card demo" />
+<DemoFrame src="/demos/nocturne-card/" :height="2900" title="Nocturne Tile & Pill Card demo" />
 
 ::: info What the demo is
 The same `nocturne-card.js` file you install, with made-up entities that answer taps. In your own Home Assistant the info button opens the usual more-info dialog; here it shows a message. The glass look is made for the Nocturne themes and falls back to your own theme's colours, so it still looks fine on any other theme.
@@ -99,13 +99,13 @@ https://github.com/thekiwismarthome/nocturne-card
 <div>
 
 ### Download it
-Open **Nocturne Card** in HACS, press **Download**, then hard-refresh the browser (Ctrl+Shift+R). HACS adds the dashboard resource for you.
+Open **Nocturne Tile & Pill Card** in HACS, press **Download**, then hard-refresh the browser (Ctrl+Shift+R). HACS adds the dashboard resource for you.
 
 </div>
 <div>
 
 ### Add a card
-In the dashboard editor choose **Add card → Nocturne Card**, pick the kind first, then the entity.
+In the dashboard editor choose **Add card → Nocturne Tile & Pill Card**, pick the kind first, then the entity.
 
 ```yaml
 type: custom:nocturne-card
@@ -116,7 +116,7 @@ entity: light.lounge
 </div>
 </div>
 
-Needs Home Assistant 2024.8 or newer. The current release is `2026.11.13`. To install by hand, copy `nocturne-card.js` from the [latest release](https://github.com/thekiwismarthome/nocturne-card/releases) into `config/www/` and add `/local/nocturne-card.js` as a JavaScript module resource.
+Needs Home Assistant 2024.8 or newer. The current release is `2026.12.1`. To install by hand, copy `nocturne-card.js` from the [latest release](https://github.com/thekiwismarthome/nocturne-card/releases) into `config/www/` and add `/local/nocturne-card.js` as a JavaScript module resource.
 
 ## The kinds
 
@@ -147,7 +147,7 @@ Needs Home Assistant 2024.8 or newer. The current release is `2026.11.13`. To in
 | `chores` | none | One child's chore progress and stars, from [KSH Family Hub](/projects/ksh-family-hub). |
 | `intercom` | none | A tile for the Kiosk Satellite / ESPHome intercom, to ring another screen. |
 
-Every card also has a **background image** option (image, opacity, size, position, blur and a darken switch) and the usual name, icon, tap and hold options. Small tiles are square by default, so a row of them lines up like a grid whatever the screen width.
+Every card also has a **background image** option (image, opacity, size, position, blur in half pixel steps, and a darken switch) and the usual name, icon (which you can switch off), tap and hold options. Small tiles are square by default, so a row of them lines up like a grid whatever the screen width.
 
 The [README on GitHub](https://github.com/thekiwismarthome/nocturne-card#readme) lists every option with YAML examples.
 

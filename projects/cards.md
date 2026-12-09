@@ -6,9 +6,9 @@ title: Dashboard cards
 
 Custom Lovelace cards. For button tiles and dashboard views, see the [KSH Style Buttons](/extras/ksh-style-buttons) in HA Extras.
 
-## Nocturne Card
+## Nocturne Tile & Pill Card
 
-One glass card for every kind of tile: lights, climate, media players, weather, people, locks, vacuums, a clock, a floating menu and more. You pick the kind, the entity picker only offers entities of that kind, and every card has a background-image option. There is a [live demo](/projects/nocturne-card) you can try in the browser. Full page: [Nocturne Card](/projects/nocturne-card).
+One glass card for every kind of tile: lights, climate, media players, weather, people, locks, vacuums, a clock, a floating menu and more. You pick the kind, the entity picker only offers entities of that kind, and every card has a background-image option. There is a [live demo](/projects/nocturne-card) you can try in the browser. Full page: [Nocturne Tile & Pill Card](/projects/nocturne-card).
 
 ```yaml
 type: custom:nocturne-card
@@ -17,7 +17,7 @@ entity: light.lounge
 ```
 
 <div class="kh-meta">
-  <a class="primary" href="/projects/nocturne-card">Nocturne Card</a>
+  <a class="primary" href="/projects/nocturne-card">Nocturne Tile & Pill Card</a>
   <a href="https://github.com/thekiwismarthome/nocturne-card">nocturne-card on GitHub</a>
 </div>
 
