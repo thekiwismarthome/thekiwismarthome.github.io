@@ -1,635 +1,619 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en-NZ">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rotary thermostat simulator</title>
-<meta name="description" content="A working simulation of the rotary thermostat screens, the knob and a pretend Home Assistant. Nothing to install.">
-<link rel="icon" href="../../favicon-64.png">
+<title>nESP rotary thermostat demo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Roboto:wght@400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Outfit:wght@200;300;400;500&display=swap">
 <style>
 :root {
-  --bg: #F6F9FC; --panel: #FFFFFF; --alt: #EAF1F8; --line: #D7E2EE; --text: #14202C; --text2: #475A6E; --text3: #6B7E92;
-  --brand: #0B6BC0; --brand-ink: #FFFFFF; --brand-soft: #DCEBF8; --ok: #2E7D32; --warn: #B45309;
-  --led: transparent;
+  --wall: #E4EAED; --ink: #15202A; --ink2: #43535F; --rule: rgba(21,32,42,.16);
+  --chip: rgba(255,255,255,.65); --chip-on: #15202A; --chip-on-ink: #FFFFFF; --glow: #45B4FF; --glow-a: .38;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0E141B; --panel: #18222E; --alt: #121B25; --line: #26364A; --text: #E8EEF5; --text2: #A7B6C8; --text3: #8294A8; --brand: #5AAEF0; --brand-ink: #07131F; --brand-soft: #14293D; --ok: #7BD389; --warn: #F5B461; }
+:root[data-room="night"] {
+  --wall: #151B22; --ink: #E7EDF2; --ink2: #99A8B5; --rule: rgba(231,237,242,.14);
+  --chip: rgba(255,255,255,.07); --chip-on: #E7EDF2; --chip-on-ink: #15202A; --glow-a: .2;
 }
-:root[data-theme="light"] { --bg: #F6F9FC; --panel: #FFFFFF; --alt: #EAF1F8; --line: #D7E2EE; --text: #14202C; --text2: #475A6E; --text3: #6B7E92; --brand: #0B6BC0; --brand-ink: #FFFFFF; --brand-soft: #DCEBF8; --ok: #2E7D32; --warn: #B45309; }
-:root[data-theme="dark"] { --bg: #0E141B; --panel: #18222E; --alt: #121B25; --line: #26364A; --text: #E8EEF5; --text2: #A7B6C8; --text3: #8294A8; --brand: #5AAEF0; --brand-ink: #07131F; --brand-soft: #14293D; --ok: #7BD389; --warn: #F5B461; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--text); font: 15px/1.5 "DM Sans", "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-a { color: var(--brand); }
-button, select, input { font: inherit; color: inherit; }
-.wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 40px; }
-header.top { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
-header.top h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
-header.top p { margin: 0; color: var(--text2); max-width: 46em; }
-header.top .links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; }
-
-.layout { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 28px; align-items: start; }
-@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
-
-/* The device */
-.stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-.device { position: relative; width: min(100%, 520px); aspect-ratio: 1; border-radius: 50%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; outline: none;
-  background: radial-gradient(circle at 30% 25%, #4a5560 0%, #1d242b 55%, #0d1115 100%);
-  box-shadow: 0 0 0 2px #0a0d10, 0 18px 40px -16px rgba(0,0,0,.6), 0 0 50px 8px var(--led), inset 0 2px 3px rgba(255,255,255,.18);
-  transition: box-shadow .5s; }
+body { background: var(--wall); color: var(--ink); font: 400 15px/1.5 Figtree, system-ui, sans-serif; overflow-x: clip; transition: background-color .6s, color .6s; -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, .device:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 40px 20px 24px; overflow-x: clip; }
+.main { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+.stage { display: flex; flex-direction: column; align-items: center; }
+.mount { position: relative; width: min(100%, 440px); aspect-ratio: 1; margin: 0 0 8px; }
+.spill { position: absolute; inset: -9%; border-radius: 50%; background: radial-gradient(circle, var(--glow) 38%, transparent 70%); opacity: var(--glow-a); filter: blur(14px); transition: background .5s, opacity .5s; pointer-events: none; }
+.device { position: absolute; inset: 4%; border-radius: 50%; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 34px 50px -22px rgba(0,0,0,.55), 0 10px 18px -8px rgba(0,0,0,.45); }
 .device:active { cursor: grabbing; }
-.device:focus-visible { box-shadow: 0 0 0 3px var(--brand), 0 18px 40px -16px rgba(0,0,0,.6), 0 0 50px 8px var(--led); }
-.ledring { position: absolute; inset: 1.6%; border-radius: 50%; border: 5px solid var(--led); opacity: .95; filter: blur(.4px); transition: border-color .5s; }
-.bezel { position: absolute; inset: 5%; border-radius: 50%; background: #05070a; box-shadow: inset 0 0 0 3px #1b2229, inset 0 3px 8px rgba(0,0,0,.9); }
-.glass { position: absolute; inset: 6.4%; border-radius: 50%; overflow: hidden; background: #000; }
-.glass svg { width: 100%; height: 100%; display: block; }
-.glass::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(145deg, rgba(255,255,255,.07), transparent 38%); pointer-events: none; }
-.pad { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.pad button { appearance: none; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 10px 18px; font-weight: 600; cursor: pointer; min-width: 116px; }
-.pad button:hover { border-color: var(--brand); }
-.pad button.main { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
-.pad button:focus-visible, .btn:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
-.hint { font-size: 13.5px; color: var(--text2); text-align: center; max-width: 34em; margin: 0; }
-.hint kbd { font: 12px "JetBrains Mono", ui-monospace, monospace; background: var(--alt); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; }
-.where { font: 12.5px "JetBrains Mono", ui-monospace, monospace; color: var(--text3); }
-
-/* The pretend Home Assistant */
-.ha { display: grid; gap: 16px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; }
-.card h2 { margin: 0 0 2px; font-size: 15px; letter-spacing: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.card h2 code, .card .eid { font: 12px "JetBrains Mono", ui-monospace, monospace; color: var(--text3); font-weight: 400; }
-.card p.sub { margin: 0 0 10px; color: var(--text2); font-size: 13.5px; }
-.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; }
-@media (max-width: 520px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
-label.f { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 13px; color: var(--text2); align-items: baseline; }
-label.f > select, label.f > input { grid-column: 1 / -1; }
-label.f span.v { font: 12.5px "JetBrains Mono", monospace; color: var(--text); }
-select, input[type="number"] { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
-input[type="range"] { width: 100%; accent-color: var(--brand); }
-.toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
-.toggle:first-of-type { border-top: 0; }
-.toggle input { width: 18px; height: 18px; accent-color: var(--brand); }
-.btn { appearance: none; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
-.btn:hover { border-color: var(--brand); }
-#log { margin: 8px 0 0; padding: 0; list-style: none; max-height: 230px; overflow: auto; font: 12px/1.55 "JetBrains Mono", ui-monospace, monospace; border: 1px solid var(--line); border-radius: 12px; background: var(--alt); }
-#log li { padding: 4px 10px; border-top: 1px solid var(--line); word-break: break-word; }
-#log li:first-child { border-top: 0; }
-#log .out { color: var(--brand); } #log .in { color: var(--ok); } #log .note { color: var(--text3); }
-.row-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.legend { font-size: 13px; color: var(--text2); margin: 0; padding-left: 18px; }
-.legend li { margin: 2px 0; }
-svg .pg { transition: opacity .4s; }
-.embed .wrap { padding: 12px 12px 20px; }
-@media (min-width: 601px) {
-  .embed .layout { grid-template-columns: 300px minmax(0, 1fr); gap: 18px; }
-  .embed .ha { max-height: 700px; overflow: auto; padding-right: 4px; }
-  .embed .pad button { min-width: 0; padding: 9px 14px; }
-  .embed .grid2 { grid-template-columns: minmax(0, 1fr); }
-}
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.device.bump { animation: bump .16s; }
+@keyframes bump { 30% { transform: translateX(3px); } 65% { transform: translateX(-2px); } }
+.knurl { position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(#9aa4ab 0deg 1.1deg, #4b545b 1.1deg 2.4deg, #727c83 2.4deg 3deg); transition: transform .12s ease-out; }
+.sheen { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from 200deg, rgba(0,0,0,.45), rgba(255,255,255,.45) 60deg, rgba(0,0,0,.35) 140deg, rgba(0,0,0,.55) 220deg, rgba(255,255,255,.28) 300deg, rgba(0,0,0,.45)); mix-blend-mode: soft-light; }
+.face { position: absolute; inset: 4.6%; border-radius: 50%; background: #0a0c0e; box-shadow: 0 0 0 2px #1a1f23, inset 0 0 0 1px #2b3238; }
+.leds { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.glass { position: absolute; inset: 11%; border-radius: 50%; overflow: hidden; background: #000; }
+.glass canvas { width: 100%; height: 100%; display: block; }
+.glass::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(150deg, rgba(255,255,255,.09), transparent 34%); pointer-events: none; }
+.chip { border: 1px solid var(--rule); background: var(--chip); border-radius: 999px; padding: 6px 13px; cursor: pointer; font-weight: 500; }
+.chip[aria-pressed="true"] { background: var(--chip-on); color: var(--chip-on-ink); border-color: var(--chip-on); }
+.pad { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.pad .chip { padding: 5px 10px; font-size: 13.5px; white-space: nowrap; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hint, .sent { color: var(--ink2); font-size: 13.5px; text-align: center; margin: 8px 0 0; max-width: 34em; }
+.sent { min-height: 1.5em; margin-top: 4px; }
+h2 { font: 400 20px/1.2 Outfit, system-ui, sans-serif; margin: 0 0 10px; }
+.shows, .toggles { display: flex; flex-wrap: wrap; gap: 6px; }
+.about { color: var(--ink2); font-size: 14px; min-height: 3em; margin: 10px 0 18px; }
+.side label { display: block; font-size: 14px; margin-bottom: 8px; }
+.side input[type=range] { width: 100%; accent-color: var(--ink); }
+.side output { float: right; font-variant-numeric: tabular-nums; }
+.toggles { margin-top: 12px; }
+@media (max-width: 600px) { .main { grid-template-columns: minmax(0,1fr); gap: 12px; } }
+@media (max-width: 380px) { .wrap { padding-left: 10px; padding-right: 10px; } .pad { gap: 4px; } .pad .chip { padding: 5px 8px; font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .knurl, .spill, body { transition: none; } .device.bump { animation: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
-    <div>
-      <h1>Rotary thermostat simulator</h1>
-      <p>The same screens and rules as the ESPHome config for the 2.1 inch rotary display, running in your browser with a pretend Home Assistant. Nothing is installed and nothing is sent anywhere.</p>
+  <div class="main">
+    <div class="stage">
+      <div class="mount">
+        <div class="spill"></div>
+        <div class="device" id="device" tabindex="0" role="application" aria-label="Thermostat knob. Left and right arrows turn it. Enter presses it. Hold Enter to hold it.">
+          <div class="knurl" id="knurl"></div>
+          <div class="sheen"></div>
+          <div class="face"></div>
+          <svg class="leds" id="leds" viewBox="0 0 100 100" aria-hidden="true"></svg>
+          <div class="glass"><canvas id="screen"></canvas></div>
+        </div>
+      </div>
+      <div class="pad">
+        <button class="chip" id="left">Turn left</button>
+        <button class="chip" id="push">Press</button>
+        <button class="chip" id="hold">Hold</button>
+        <button class="chip" id="right">Turn right</button>
+      </div>
+      <p class="hint">Scroll or drag around the dial to turn it. Click to press, keep holding to hold.</p>
+      <p class="sent" id="sent" aria-live="polite"></p>
     </div>
-    <div class="links">
-      <a href="../../extras/rotary-thermostat" target="_top">Build guide</a>
-      <a href="../../downloads/rotary-thermostat.zip" download>Download the config</a>
+    <div class="side">
+      <h2>Show me</h2>
+      <div class="shows" id="features"></div>
+      <p class="about" id="about" aria-live="polite">Pick one, or just turn the dial.</p>
+      <h2>Pretend house</h2>
+      <label>Room temperature <output id="roomOut"></output><input type="range" id="room" min="16" max="30" step="0.1"></label>
+      <label>Outside temperature <output id="outOut"></output><input type="range" id="outside" min="2" max="38" step="1"></label>
+      <div class="toggles">
+        <button class="chip" id="night" aria-pressed="false">Night</button>
+        <button class="chip" id="sound" aria-pressed="false">Click sounds</button>
+      </div>
     </div>
-  </header>
-
-  <div class="layout">
-    <section class="stage" aria-label="The thermostat">
-      <div class="device" id="device" tabindex="0" role="application" aria-label="Thermostat dial. Arrow keys turn it, Enter presses it.">
-        <div class="ledring" id="ledring"></div>
-        <div class="bezel"></div>
-        <div class="glass"><svg id="screen" viewBox="0 0 480 480" role="img" aria-label="Thermostat screen"></svg></div>
-      </div>
-      <div class="pad" role="group" aria-label="Dial controls">
-        <button id="ccw" type="button" title="Turn anticlockwise (Left arrow)">↺ Turn left</button>
-        <button id="push" type="button" class="main" title="Press the dial (Enter)">Press</button>
-        <button id="cw" type="button" title="Turn clockwise (Right arrow)">Turn right ↻</button>
-      </div>
-      <p class="hint">Scroll over the dial, drag around it, or use <kbd>←</kbd> <kbd>→</kbd> to turn it. Click it or press <kbd>Enter</kbd> to push. The dial is the only control, the same as the real hardware.</p>
-      <p class="where" id="where" aria-live="polite"></p>
-    </section>
-
-    <section class="ha" aria-label="Pretend Home Assistant">
-      <div class="card">
-        <h2>Climate <code>climate.ac_living_room</code></h2>
-        <p class="sub">Change these like Home Assistant would. The dial follows.</p>
-        <div class="grid2">
-          <label class="f">Mode
-            <select id="hMode">
-              <option value="off">Off</option><option value="heat">Heat</option><option value="cool">Cool</option>
-              <option value="heat_cool">Auto (heat_cool)</option><option value="dry">Dehumidify (dry)</option><option value="fan_only">Fan only</option>
-            </select></label>
-          <label class="f">Target temperature <span class="v" id="vSet"></span>
-            <input type="range" id="hSet" min="16" max="30" step="0.5"></label>
-          <label class="f">Room temperature <span class="v" id="vCur"></span>
-            <input type="range" id="hCur" min="12" max="34" step="0.1"></label>
-          <label class="f">Room humidity <span class="v" id="vHum"></span>
-            <input type="range" id="hHum" min="20" max="90" step="1"></label>
-          <label class="f">Fan speed
-            <select id="hFan"><option>auto</option><option>quiet</option><option>low</option><option>medium</option><option>high</option><option>super high</option></select></label>
-          <label class="f">Preset
-            <select id="hPreset"><option>none</option><option>eco</option><option>comfort</option><option>boost</option></select></label>
-        </div>
-        <div class="toggle" style="margin-top:10px"><label for="drift">Let the room warm and cool towards the target</label><input type="checkbox" id="drift" checked></div>
-      </div>
-
-      <div class="card">
-        <h2>Weather and zones <code>weather.home_2</code></h2>
-        <p class="sub">Shown on the dial when the system is off, and on the menu.</p>
-        <div class="grid2">
-          <label class="f">Condition
-            <select id="wIcon"></select></label>
-          <label class="f">Temperature <span class="v" id="vWt"></span>
-            <input type="range" id="wTemp" min="-5" max="42" step="1"></label>
-          <label class="f">Feels like <span class="v" id="vWf"></span>
-            <input type="range" id="wFeel" min="-8" max="45" step="1"></label>
-          <label class="f">Rain chance <span class="v" id="vWr"></span>
-            <input type="range" id="wRain" min="0" max="100" step="5"></label>
-          <label class="f">Forecast low <span class="v" id="vWl"></span>
-            <input type="range" id="wLow" min="-5" max="35" step="1"></label>
-          <label class="f">Forecast high <span class="v" id="vWh"></span>
-            <input type="range" id="wHigh" min="0" max="45" step="1"></label>
-        </div>
-        <div style="margin-top:10px">
-          <div class="toggle"><label for="z1">Downstairs zone open <span class="eid">cover.zone_1_downstairs</span></label><input type="checkbox" id="z1"></div>
-          <div class="toggle"><label for="z2">Upstairs zone open <span class="eid">cover.zone_2_upstairs</span></label><input type="checkbox" id="z2"></div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="row-head"><h2 style="margin:0">Messages</h2>
-          <span><button class="btn" id="clear" type="button">Clear</button> <button class="btn" id="reset" type="button">Reset everything</button></span></div>
-        <p class="sub" style="margin-top:4px">What the dial sends to Home Assistant, and what comes back.</p>
-        <label class="f" style="max-width:260px">Pretend network delay <span class="v" id="vLat"></span>
-          <input type="range" id="lat" min="0" max="1000" step="50" value="150"></label>
-        <ul id="log" aria-live="polite"></ul>
-      </div>
-
-      <div class="card">
-        <h2>Things to try</h2>
-        <ul class="legend">
-          <li>Turn the dial on the main screen to change the target. Notice it moves by 0.5 degrees a click.</li>
-          <li>Press to open the ring menu. Turn to pick an icon, press to choose it. The label in the middle names the one you are on.</li>
-          <li>Set the mode to <b>Off</b>, then turn the dial. It switches the system on first, as the real one does.</li>
-          <li>Choose <b>Fan only</b>. The temperature scale disappears and a big fan icon shows.</li>
-          <li>Turn the network delay up and spin the dial quickly. Each click sends the last <i>confirmed</i> target plus 0.5, so fast turns can lose steps. That is how the config works today.</li>
-        </ul>
-      </div>
-    </section>
   </div>
 </div>
-
 <script>
-'use strict';
-/* ---------------------------------------------------------------------------------------------------------------------
-   Rotary thermostat simulator.
-   Mirrors nesp.yaml and nesp/_neo-nesp_UI.yaml from the Rotary-Display-Thermostat-ZX2D10GE01R-V484 repository:
-   the same pages, positions, colours, fonts sizes and rules. Names in comments match the ESPHome ids.
-   --------------------------------------------------------------------------------------------------------------------- */
+// Material Design Icons (pictogrammers.com, Apache 2.0), the same set the firmware uses
+const ICONS = {"vibrate":"M16,19H8V5H16M16.5,3H7.5A1.5,1.5 0 0,0 6,4.5V19.5A1.5,1.5 0 0,0 7.5,21H16.5A1.5,1.5 0 0,0 18,19.5V4.5A1.5,1.5 0 0,0 16.5,3M19,17H21V7H19M22,9V15H24V9M3,17H5V7H3M0,15H2V9H0V15Z","clock":"M12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C6.47,22 2,17.5 2,12A10,10 0 0,1 12,2M12.5,7V12.25L17,14.92L16.25,16.15L11,13V7H12.5Z","heat":"M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z","cool":"M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z","auto":"M12.92 1.58L11.18 2.58L12.39 4.67L11.8 6.85L9 7.6L7.38 6L7.42 3.59L5.43 3.59L5.43 5.42L3.59 5.42L3.6 7.42L6 7.42L7.65 9.03L6.9 11.82L4.68 12.4L2.59 11.2L1.59 12.93L3.17 13.84L2.26 15.42L4 16.42L5.19 14.33L7.42 13.75L7.92 14.26L9.32 12.86L8.78 12.32L9.53 9.54L12.32 8.78L12.85 9.32L14.26 7.91L13.73 7.37L14.32 5.19L16.41 4L15.41 2.25L13.83 3.16L12.92 1.58M20.72 4L4 20.72L5.27 22L10.16 17.11C10.63 17.43 11.15 17.68 11.71 17.83C14.38 18.55 17.12 16.96 17.83 14.29C18.22 12.86 17.93 11.36 17.11 10.16L22 5.27L20.72 4M18.74 9C19.18 9.63 19.53 10.38 19.75 11.19C19.97 12 20.03 12.81 19.96 13.61L22.65 10.41L18.74 9M19.32 15.95C19 16.67 18.5 17.35 17.93 17.94C17.34 18.53 16.66 19 15.96 19.34L20.05 20.06L19.32 15.95M9 18.71L10.41 22.66L13.59 19.95C12.81 20 12 19.97 11.19 19.76C10.36 19.54 9.62 19.17 9 18.71Z","dry":"M12,3.25C12,3.25 6,10 6,14C6,17.32 8.69,20 12,20A6,6 0 0,0 18,14C18,10 12,3.25 12,3.25M14.47,9.97L15.53,11.03L9.53,17.03L8.47,15.97M9.75,10A1.25,1.25 0 0,1 11,11.25A1.25,1.25 0 0,1 9.75,12.5A1.25,1.25 0 0,1 8.5,11.25A1.25,1.25 0 0,1 9.75,10M14.25,14.5A1.25,1.25 0 0,1 15.5,15.75A1.25,1.25 0 0,1 14.25,17A1.25,1.25 0 0,1 13,15.75A1.25,1.25 0 0,1 14.25,14.5Z","fan":"M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z","power":"M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13","timer":"M12,20A7,7 0 0,1 5,13A7,7 0 0,1 12,6A7,7 0 0,1 19,13A7,7 0 0,1 12,20M19.03,7.39L20.45,5.97C20,5.46 19.55,5 19.04,4.56L17.62,6C16.07,4.74 14.12,4 12,4A9,9 0 0,0 3,13A9,9 0 0,0 12,22C17,22 21,17.97 21,13C21,10.88 20.26,8.93 19.03,7.39M11,14H13V8H11M15,1H9V3H15V1Z","boost":"M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.47 5.64 14.12L2 17.76V19.17Z","zones":"M12,3L2,12H5V20H19V12H22L12,3M10,8H14V18H12V10H10V8Z","zone2":"M12,3L2,12H5V20H19V12H22L12,3M9,8H13A2,2 0 0,1 15,10V12A2,2 0 0,1 13,14H11V16H15V18H9V14A2,2 0 0,1 11,12H13V10H9V8Z","sched":"M15,13H16.5V15.82L18.94,17.23L18.19,18.53L15,16.69V13M19,8H5V19H9.67C9.24,18.09 9,17.07 9,16A7,7 0 0,1 16,9C17.07,9 18.09,9.24 19,9.67V8M5,21C3.89,21 3,20.1 3,19V5C3,3.89 3.89,3 5,3H6V1H8V3H16V1H18V3H19A2,2 0 0,1 21,5V11.1C22.24,12.36 23,14.09 23,16A7,7 0 0,1 16,23C14.09,23 12.36,22.24 11.1,21H5M16,11.15A4.85,4.85 0 0,0 11.15,16C11.15,18.68 13.32,20.85 16,20.85A4.85,4.85 0 0,0 20.85,16C20.85,13.32 18.68,11.15 16,11.15Z","today":"M16.18,19.6L14.17,16.12C15.15,15.4 15.83,14.28 15.97,13H20C19.83,15.76 18.35,18.16 16.18,19.6M13,7.03V3C17.3,3.26 20.74,6.7 21,11H16.97C16.74,8.91 15.09,7.26 13,7.03M7,12.5C7,13.14 7.13,13.75 7.38,14.3L3.9,16.31C3.32,15.16 3,13.87 3,12.5C3,7.97 6.54,4.27 11,4V8.03C8.75,8.28 7,10.18 7,12.5M11.5,21C8.53,21 5.92,19.5 4.4,17.18L7.88,15.17C8.7,16.28 10,17 11.5,17C12.14,17 12.75,16.87 13.3,16.62L15.31,20.1C14.16,20.68 12.87,21 11.5,21Z","lock":"M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z","unlock":"M18 1C15.24 1 13 3.24 13 6V8H4C2.9 8 2 8.89 2 10V20C2 21.11 2.9 22 4 22H16C17.11 22 18 21.11 18 20V10C18 8.9 17.11 8 16 8H15V6C15 4.34 16.34 3 18 3C19.66 3 21 4.34 21 6V8H23V6C23 3.24 20.76 1 18 1M10 13C11.1 13 12 13.89 12 15C12 16.11 11.11 17 10 17C8.9 17 8 16.11 8 15C8 13.9 8.9 13 10 13Z","back":"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z","window":"M21 20V2H3V20H1V23H23V20M19 4V11H17V4M5 4H7V11H5M5 20V13H7V20M9 20V4H15V20M17 20V13H19V20Z","sunny":"M12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M3.36,17L5.12,13.23C5.26,14 5.53,14.78 5.95,15.5C6.37,16.24 6.91,16.86 7.5,17.37L3.36,17M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64L20.65,7M20.64,17L16.5,17.36C17.09,16.85 17.62,16.22 18.04,15.5C18.46,14.77 18.73,14 18.87,13.21L20.64,17M12,22L9.59,18.56C10.33,18.83 11.14,19 12,19C12.82,19 13.63,18.83 14.37,18.56L12,22Z","partly":"M12.74,5.47C15.1,6.5 16.35,9.03 15.92,11.46C17.19,12.56 18,14.19 18,16V16.17C18.31,16.06 18.65,16 19,16A3,3 0 0,1 22,19A3,3 0 0,1 19,22H6A4,4 0 0,1 2,18A4,4 0 0,1 6,14H6.27C5,12.45 4.6,10.24 5.5,8.26C6.72,5.5 9.97,4.24 12.74,5.47M11.93,7.3C10.16,6.5 8.09,7.31 7.31,9.07C6.85,10.09 6.93,11.22 7.41,12.13C8.5,10.83 10.16,10 12,10C12.7,10 13.38,10.12 14,10.34C13.94,9.06 13.18,7.86 11.93,7.3M13.55,3.64C13,3.4 12.45,3.23 11.88,3.12L14.37,1.82L15.27,4.71C14.76,4.29 14.19,3.93 13.55,3.64M6.09,4.44C5.6,4.79 5.17,5.19 4.8,5.63L4.91,2.82L7.87,3.5C7.25,3.71 6.65,4.03 6.09,4.44M18,9.71C17.91,9.12 17.78,8.55 17.59,8L19.97,9.5L17.92,11.73C18.03,11.08 18.05,10.4 18,9.71M3.04,11.3C3.11,11.9 3.24,12.47 3.43,13L1.06,11.5L3.1,9.28C3,9.93 2.97,10.61 3.04,11.3M19,18H16V16A4,4 0 0,0 12,12A4,4 0 0,0 8,16H6A2,2 0 0,0 4,18A2,2 0 0,0 6,20H19A1,1 0 0,0 20,19A1,1 0 0,0 19,18Z","cloudy":"M6,19A5,5 0 0,1 1,14A5,5 0 0,1 6,9C7,6.65 9.3,5 12,5C15.43,5 18.24,7.66 18.5,11.03L19,11A4,4 0 0,1 23,15A4,4 0 0,1 19,19H6M19,13H17V12A5,5 0 0,0 12,7C9.5,7 7.45,8.82 7.06,11.19C6.73,11.07 6.37,11 6,11A3,3 0 0,0 3,14A3,3 0 0,0 6,17H19A2,2 0 0,0 21,15A2,2 0 0,0 19,13Z","rainy":"M6,14.03A1,1 0 0,1 7,15.03C7,15.58 6.55,16.03 6,16.03C3.24,16.03 1,13.79 1,11.03C1,8.27 3.24,6.03 6,6.03C7,3.68 9.3,2.03 12,2.03C15.43,2.03 18.24,4.69 18.5,8.06L19,8.03A4,4 0 0,1 23,12.03C23,14.23 21.21,16.03 19,16.03H18C17.45,16.03 17,15.58 17,15.03C17,14.47 17.45,14.03 18,14.03H19A2,2 0 0,0 21,12.03A2,2 0 0,0 19,10.03H17V9.03C17,6.27 14.76,4.03 12,4.03C9.5,4.03 7.45,5.84 7.06,8.21C6.73,8.09 6.37,8.03 6,8.03A3,3 0 0,0 3,11.03A3,3 0 0,0 6,14.03M12,14.15C12.18,14.39 12.37,14.66 12.56,14.94C13,15.56 14,17.03 14,18C14,19.11 13.1,20 12,20A2,2 0 0,1 10,18C10,17.03 11,15.56 11.44,14.94C11.63,14.66 11.82,14.4 12,14.15M12,11.03L11.5,11.59C11.5,11.59 10.65,12.55 9.79,13.81C8.93,15.06 8,16.56 8,18A4,4 0 0,0 12,22A4,4 0 0,0 16,18C16,16.56 15.07,15.06 14.21,13.81C13.35,12.55 12.5,11.59 12.5,11.59","night":"M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z","check":"M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z"};
 
-/* Material Design Icons (Apache 2.0), only the ones the firmware uses. */
-const ICONS = {"back":"M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z","fan":"M12,11A1,1 0 0,0 11,12A1,1 0 0,0 12,13A1,1 0 0,0 13,12A1,1 0 0,0 12,11M12.5,2C17,2 17.11,5.57 14.75,6.75C13.76,7.24 13.32,8.29 13.13,9.22C13.61,9.42 14.03,9.73 14.35,10.13C18.05,8.13 22.03,8.92 22.03,12.5C22.03,17 18.46,17.1 17.28,14.73C16.78,13.74 15.72,13.3 14.79,13.11C14.59,13.59 14.28,14 13.88,14.34C15.87,18.03 15.08,22 11.5,22C7,22 6.91,18.42 9.27,17.24C10.25,16.75 10.69,15.71 10.89,14.79C10.4,14.59 9.97,14.27 9.65,13.87C5.96,15.85 2,15.07 2,11.5C2,7 5.56,6.89 6.74,9.26C7.24,10.25 8.29,10.68 9.22,10.87C9.41,10.39 9.73,9.97 10.14,9.65C8.15,5.96 8.94,2 12.5,2Z","fire":"M17.66 11.2C17.43 10.9 17.15 10.64 16.89 10.38C16.22 9.78 15.46 9.35 14.82 8.72C13.33 7.26 13 4.85 13.95 3C13 3.23 12.17 3.75 11.46 4.32C8.87 6.4 7.85 10.07 9.07 13.22C9.11 13.32 9.15 13.42 9.15 13.55C9.15 13.77 9 13.97 8.8 14.05C8.57 14.15 8.33 14.09 8.14 13.93C8.08 13.88 8.04 13.83 8 13.76C6.87 12.33 6.69 10.28 7.45 8.64C5.78 10 4.87 12.3 5 14.47C5.06 14.97 5.12 15.47 5.29 15.97C5.43 16.57 5.7 17.17 6 17.7C7.08 19.43 8.95 20.67 10.96 20.92C13.1 21.19 15.39 20.8 17.03 19.32C18.86 17.66 19.5 15 18.56 12.72L18.43 12.46C18.22 12 17.66 11.2 17.66 11.2M14.5 17.5C14.22 17.74 13.76 18 13.4 18.1C12.28 18.5 11.16 17.94 10.5 17.28C11.69 17 12.4 16.12 12.61 15.23C12.78 14.43 12.46 13.77 12.33 13C12.21 12.26 12.23 11.63 12.5 10.94C12.69 11.32 12.89 11.7 13.13 12C13.9 13 15.11 13.44 15.37 14.8C15.41 14.94 15.43 15.08 15.43 15.23C15.46 16.05 15.1 16.95 14.5 17.5H14.5Z","leaf":"M17,8C8,10 5.9,16.17 3.82,21.34L5.71,22L6.66,19.7C7.14,19.87 7.64,20 8,20C19,20 22,3 22,3C21,5 14,5.25 9,6.25C4,7.25 2,11.5 2,13.5C2,15.5 3.75,17.25 3.75,17.25C7,8 17,8 17,8Z","power":"M16.56,5.44L15.11,6.89C16.84,7.94 18,9.83 18,12A6,6 0 0,1 12,18A6,6 0 0,1 6,12C6,9.83 7.16,7.94 8.88,6.88L7.44,5.44C5.36,6.88 4,9.28 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12C20,9.28 18.64,6.88 16.56,5.44M13,3H11V13H13","sofa":"M12.5 7C12.5 5.89 13.39 5 14.5 5H18C19.1 5 20 5.9 20 7V9.16C18.84 9.57 18 10.67 18 11.97V14H12.5V7M6 11.96V14H11.5V7C11.5 5.89 10.61 5 9.5 5H6C4.9 5 4 5.9 4 7V9.15C5.16 9.56 6 10.67 6 11.96M20.66 10.03C19.68 10.19 19 11.12 19 12.12V15H5V12C5 10.9 4.11 10 3 10S1 10.9 1 12V17C1 18.1 1.9 19 3 19V21H5V19H19V21H21V19C22.1 19 23 18.1 23 17V12C23 10.79 21.91 9.82 20.66 10.03Z","speedometer":"M12,16A3,3 0 0,1 9,13C9,11.88 9.61,10.9 10.5,10.39L20.21,4.77L14.68,14.35C14.18,15.33 13.17,16 12,16M12,3C13.81,3 15.5,3.5 16.97,4.32L14.87,5.53C14,5.19 13,5 12,5A8,8 0 0,0 4,13C4,15.21 4.89,17.21 6.34,18.65H6.35C6.74,19.04 6.74,19.67 6.35,20.06C5.96,20.45 5.32,20.45 4.93,20.07V20.07C3.12,18.26 2,15.76 2,13A10,10 0 0,1 12,3M22,13C22,15.76 20.88,18.26 19.07,20.07V20.07C18.68,20.45 18.05,20.45 17.66,20.06C17.27,19.67 17.27,19.04 17.66,18.65V18.65C19.11,17.2 20,15.21 20,13C20,12 19.81,11 19.46,10.1L20.67,8C21.5,9.5 22,11.18 22,13Z","thermometer":"M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z","drop":"M12,3.25C12,3.25 6,10 6,14C6,17.32 8.69,20 12,20A6,6 0 0,0 18,14C18,10 12,3.25 12,3.25M14.47,9.97L15.53,11.03L9.53,17.03L8.47,15.97M9.75,10A1.25,1.25 0 0,1 11,11.25A1.25,1.25 0 0,1 9.75,12.5A1.25,1.25 0 0,1 8.5,11.25A1.25,1.25 0 0,1 9.75,10M14.25,14.5A1.25,1.25 0 0,1 15.5,15.75A1.25,1.25 0 0,1 14.25,17A1.25,1.25 0 0,1 13,15.75A1.25,1.25 0 0,1 14.25,14.5Z","cloudy":"M6,19A5,5 0 0,1 1,14A5,5 0 0,1 6,9C7,6.65 9.3,5 12,5C15.43,5 18.24,7.66 18.5,11.03L19,11A4,4 0 0,1 23,15A4,4 0 0,1 19,19H6M19,13H17V12A5,5 0 0,0 12,7C9.5,7 7.45,8.82 7.06,11.19C6.73,11.07 6.37,11 6,11A3,3 0 0,0 3,14A3,3 0 0,0 6,17H19A2,2 0 0,0 21,15A2,2 0 0,0 19,13Z","fog":"M3,15H13A1,1 0 0,1 14,16A1,1 0 0,1 13,17H3A1,1 0 0,1 2,16A1,1 0 0,1 3,15M16,15H21A1,1 0 0,1 22,16A1,1 0 0,1 21,17H16A1,1 0 0,1 15,16A1,1 0 0,1 16,15M1,12A5,5 0 0,1 6,7C7,4.65 9.3,3 12,3C15.43,3 18.24,5.66 18.5,9.03L19,9C21.19,9 22.97,10.76 23,13H21A2,2 0 0,0 19,11H17V10A5,5 0 0,0 12,5C9.5,5 7.45,6.82 7.06,9.19C6.73,9.07 6.37,9 6,9A3,3 0 0,0 3,12C3,12.35 3.06,12.69 3.17,13H1.1L1,12M3,19H5A1,1 0 0,1 6,20A1,1 0 0,1 5,21H3A1,1 0 0,1 2,20A1,1 0 0,1 3,19M8,19H21A1,1 0 0,1 22,20A1,1 0 0,1 21,21H8A1,1 0 0,1 7,20A1,1 0 0,1 8,19Z","hail":"M6,14A1,1 0 0,1 7,15A1,1 0 0,1 6,16A5,5 0 0,1 1,11A5,5 0 0,1 6,6C7,3.65 9.3,2 12,2C15.43,2 18.24,4.66 18.5,8.03L19,8A4,4 0 0,1 23,12A4,4 0 0,1 19,16H18A1,1 0 0,1 17,15A1,1 0 0,1 18,14H19A2,2 0 0,0 21,12A2,2 0 0,0 19,10H17V9A5,5 0 0,0 12,4C9.5,4 7.45,5.82 7.06,8.19C6.73,8.07 6.37,8 6,8A3,3 0 0,0 3,11A3,3 0 0,0 6,14M10,18A2,2 0 0,1 12,20A2,2 0 0,1 10,22A2,2 0 0,1 8,20A2,2 0 0,1 10,18M14.5,16A1.5,1.5 0 0,1 16,17.5A1.5,1.5 0 0,1 14.5,19A1.5,1.5 0 0,1 13,17.5A1.5,1.5 0 0,1 14.5,16M10.5,12A1.5,1.5 0 0,1 12,13.5A1.5,1.5 0 0,1 10.5,15A1.5,1.5 0 0,1 9,13.5A1.5,1.5 0 0,1 10.5,12Z","lightning":"M6,16A5,5 0 0,1 1,11A5,5 0 0,1 6,6C7,3.65 9.3,2 12,2C15.43,2 18.24,4.66 18.5,8.03L19,8A4,4 0 0,1 23,12A4,4 0 0,1 19,16H18A1,1 0 0,1 17,15A1,1 0 0,1 18,14H19A2,2 0 0,0 21,12A2,2 0 0,0 19,10H17V9A5,5 0 0,0 12,4C9.5,4 7.45,5.82 7.06,8.19C6.73,8.07 6.37,8 6,8A3,3 0 0,0 3,11A3,3 0 0,0 6,14H7A1,1 0 0,1 8,15A1,1 0 0,1 7,16H6M12,11H15L13,15H15L11.25,22L12,17H9.5L12,11Z","night":"M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z","partly-cloudy":"M12.74,5.47C15.1,6.5 16.35,9.03 15.92,11.46C17.19,12.56 18,14.19 18,16V16.17C18.31,16.06 18.65,16 19,16A3,3 0 0,1 22,19A3,3 0 0,1 19,22H6A4,4 0 0,1 2,18A4,4 0 0,1 6,14H6.27C5,12.45 4.6,10.24 5.5,8.26C6.72,5.5 9.97,4.24 12.74,5.47M11.93,7.3C10.16,6.5 8.09,7.31 7.31,9.07C6.85,10.09 6.93,11.22 7.41,12.13C8.5,10.83 10.16,10 12,10C12.7,10 13.38,10.12 14,10.34C13.94,9.06 13.18,7.86 11.93,7.3M13.55,3.64C13,3.4 12.45,3.23 11.88,3.12L14.37,1.82L15.27,4.71C14.76,4.29 14.19,3.93 13.55,3.64M6.09,4.44C5.6,4.79 5.17,5.19 4.8,5.63L4.91,2.82L7.87,3.5C7.25,3.71 6.65,4.03 6.09,4.44M18,9.71C17.91,9.12 17.78,8.55 17.59,8L19.97,9.5L17.92,11.73C18.03,11.08 18.05,10.4 18,9.71M3.04,11.3C3.11,11.9 3.24,12.47 3.43,13L1.06,11.5L3.1,9.28C3,9.93 2.97,10.61 3.04,11.3M19,18H16V16A4,4 0 0,0 12,12A4,4 0 0,0 8,16H6A2,2 0 0,0 4,18A2,2 0 0,0 6,20H19A1,1 0 0,0 20,19A1,1 0 0,0 19,18Z","pouring":"M9,12C9.53,12.14 9.85,12.69 9.71,13.22L8.41,18.05C8.27,18.59 7.72,18.9 7.19,18.76C6.65,18.62 6.34,18.07 6.5,17.54L7.78,12.71C7.92,12.17 8.47,11.86 9,12M13,12C13.53,12.14 13.85,12.69 13.71,13.22L11.64,20.95C11.5,21.5 10.95,21.8 10.41,21.66C9.88,21.5 9.56,20.97 9.7,20.43L11.78,12.71C11.92,12.17 12.47,11.86 13,12M17,12C17.53,12.14 17.85,12.69 17.71,13.22L16.41,18.05C16.27,18.59 15.72,18.9 15.19,18.76C14.65,18.62 14.34,18.07 14.5,17.54L15.78,12.71C15.92,12.17 16.47,11.86 17,12M17,10V9A5,5 0 0,0 12,4C9.5,4 7.45,5.82 7.06,8.19C6.73,8.07 6.37,8 6,8A3,3 0 0,0 3,11C3,12.11 3.6,13.08 4.5,13.6V13.59C5,13.87 5.14,14.5 4.87,14.96C4.59,15.43 4,15.6 3.5,15.32V15.33C2,14.47 1,12.85 1,11A5,5 0 0,1 6,6C7,3.65 9.3,2 12,2C15.43,2 18.24,4.66 18.5,8.03L19,8A4,4 0 0,1 23,12C23,13.5 22.2,14.77 21,15.46V15.46C20.5,15.73 19.91,15.57 19.63,15.09C19.36,14.61 19.5,14 20,13.72V13.73C20.6,13.39 21,12.74 21,12A2,2 0 0,0 19,10H17Z","rainy":"M6,14.03A1,1 0 0,1 7,15.03C7,15.58 6.55,16.03 6,16.03C3.24,16.03 1,13.79 1,11.03C1,8.27 3.24,6.03 6,6.03C7,3.68 9.3,2.03 12,2.03C15.43,2.03 18.24,4.69 18.5,8.06L19,8.03A4,4 0 0,1 23,12.03C23,14.23 21.21,16.03 19,16.03H18C17.45,16.03 17,15.58 17,15.03C17,14.47 17.45,14.03 18,14.03H19A2,2 0 0,0 21,12.03A2,2 0 0,0 19,10.03H17V9.03C17,6.27 14.76,4.03 12,4.03C9.5,4.03 7.45,5.84 7.06,8.21C6.73,8.09 6.37,8.03 6,8.03A3,3 0 0,0 3,11.03A3,3 0 0,0 6,14.03M12,14.15C12.18,14.39 12.37,14.66 12.56,14.94C13,15.56 14,17.03 14,18C14,19.11 13.1,20 12,20A2,2 0 0,1 10,18C10,17.03 11,15.56 11.44,14.94C11.63,14.66 11.82,14.4 12,14.15M12,11.03L11.5,11.59C11.5,11.59 10.65,12.55 9.79,13.81C8.93,15.06 8,16.56 8,18A4,4 0 0,0 12,22A4,4 0 0,0 16,18C16,16.56 15.07,15.06 14.21,13.81C13.35,12.55 12.5,11.59 12.5,11.59","snowy":"M6,14A1,1 0 0,1 7,15A1,1 0 0,1 6,16A5,5 0 0,1 1,11A5,5 0 0,1 6,6C7,3.65 9.3,2 12,2C15.43,2 18.24,4.66 18.5,8.03L19,8A4,4 0 0,1 23,12A4,4 0 0,1 19,16H18A1,1 0 0,1 17,15A1,1 0 0,1 18,14H19A2,2 0 0,0 21,12A2,2 0 0,0 19,10H17V9A5,5 0 0,0 12,4C9.5,4 7.45,5.82 7.06,8.19C6.73,8.07 6.37,8 6,8A3,3 0 0,0 3,11A3,3 0 0,0 6,14M7.88,18.07L10.07,17.5L8.46,15.88C8.07,15.5 8.07,14.86 8.46,14.46C8.85,14.07 9.5,14.07 9.88,14.46L11.5,16.07L12.07,13.88C12.21,13.34 12.76,13.03 13.29,13.17C13.83,13.31 14.14,13.86 14,14.4L13.41,16.59L15.6,16C16.14,15.86 16.69,16.17 16.83,16.71C16.97,17.24 16.66,17.79 16.12,17.93L13.93,18.5L15.54,20.12C15.93,20.5 15.93,21.15 15.54,21.54C15.15,21.93 14.5,21.93 14.12,21.54L12.5,19.93L11.93,22.12C11.79,22.66 11.24,22.97 10.71,22.83C10.17,22.69 9.86,22.14 10,21.6L10.59,19.41L8.4,20C7.86,20.14 7.31,19.83 7.17,19.29C7.03,18.76 7.34,18.21 7.88,18.07Z","sunny":"M12,7A5,5 0 0,1 17,12A5,5 0 0,1 12,17A5,5 0 0,1 7,12A5,5 0 0,1 12,7M12,9A3,3 0 0,0 9,12A3,3 0 0,0 12,15A3,3 0 0,0 15,12A3,3 0 0,0 12,9M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M3.36,17L5.12,13.23C5.26,14 5.53,14.78 5.95,15.5C6.37,16.24 6.91,16.86 7.5,17.37L3.36,17M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64L20.65,7M20.64,17L16.5,17.36C17.09,16.85 17.62,16.22 18.04,15.5C18.46,14.77 18.73,14 18.87,13.21L20.64,17M12,22L9.59,18.56C10.33,18.83 11.14,19 12,19C12.82,19 13.63,18.83 14.37,18.56L12,22Z","windy":"M4,10A1,1 0 0,1 3,9A1,1 0 0,1 4,8H12A2,2 0 0,0 14,6A2,2 0 0,0 12,4C11.45,4 10.95,4.22 10.59,4.59C10.2,5 9.56,5 9.17,4.59C8.78,4.2 8.78,3.56 9.17,3.17C9.9,2.45 10.9,2 12,2A4,4 0 0,1 16,6A4,4 0 0,1 12,10H4M19,12A1,1 0 0,0 20,11A1,1 0 0,0 19,10C18.72,10 18.47,10.11 18.29,10.29C17.9,10.68 17.27,10.68 16.88,10.29C16.5,9.9 16.5,9.27 16.88,8.88C17.42,8.34 18.17,8 19,8A3,3 0 0,1 22,11A3,3 0 0,1 19,14H5A1,1 0 0,1 4,13A1,1 0 0,1 5,12H19M18,18H4A1,1 0 0,1 3,17A1,1 0 0,1 4,16H18A3,3 0 0,1 21,19A3,3 0 0,1 18,22C17.17,22 16.42,21.66 15.88,21.12C15.5,20.73 15.5,20.1 15.88,19.71C16.27,19.32 16.9,19.32 17.29,19.71C17.47,19.89 17.72,20 18,20A1,1 0 0,0 19,19A1,1 0 0,0 18,18Z","hurricane":"M15,6.79C16.86,7.86 18,9.85 18,12C18,22 6,22 6,22C7.25,21.06 8.38,19.95 9.34,18.71C9.38,18.66 9.41,18.61 9.44,18.55C9.69,18.06 9.5,17.46 9,17.21C7.14,16.14 6,14.15 6,12C6,2 18,2 18,2C16.75,2.94 15.62,4.05 14.66,5.29C14.62,5.34 14.59,5.39 14.56,5.45C14.31,5.94 14.5,6.54 15,6.79M12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14Z","snowflake":"M20.79,13.95L18.46,14.57L16.46,13.44V10.56L18.46,9.43L20.79,10.05L21.31,8.12L19.54,7.65L20,5.88L18.07,5.36L17.45,7.69L15.45,8.82L13,7.38V5.12L14.71,3.41L13.29,2L12,3.29L10.71,2L9.29,3.41L11,5.12V7.38L8.5,8.82L6.5,7.69L5.92,5.36L4,5.88L4.47,7.65L2.7,8.12L3.22,10.05L5.55,9.43L7.55,10.56V13.45L5.55,14.58L3.22,13.96L2.7,15.89L4.47,16.36L4,18.12L5.93,18.64L6.55,16.31L8.55,15.18L11,16.62V18.88L9.29,20.59L10.71,22L12,20.71L13.29,22L14.7,20.59L13,18.88V16.62L15.5,15.17L17.5,16.3L18.12,18.63L20,18.12L19.53,16.35L21.3,15.88L20.79,13.95M9.5,10.56L12,9.11L14.5,10.56V13.44L12,14.89L9.5,13.44V10.56Z","floor1":"M12,3L2,12H5V20H19V12H22L12,3M10,8H14V18H12V10H10V8Z","floor2":"M12,3L2,12H5V20H19V12H22L12,3M9,8H13A2,2 0 0,1 15,10V12A2,2 0 0,1 13,14H11V16H15V18H9V14A2,2 0 0,1 11,12H13V10H9V8Z","therm-up":"M17.41 11.83L20.58 15L22 13.59L17.41 9L12.82 13.59L14.24 15L17.41 11.83M10 13V5C10 3.34 8.66 2 7 2S4 3.34 4 5V13C1.79 14.66 1.34 17.79 3 20S7.79 22.66 10 21 12.66 16.21 11 14C10.72 13.62 10.38 13.28 10 13M7 4C7.55 4 8 4.45 8 5V8H6V5C6 4.45 6.45 4 7 4Z","hazy":"M12,2L14.39,5.42C13.65,5.15 12.84,5 12,5C11.16,5 10.35,5.15 9.61,5.42L12,2M3.34,7L7.5,6.65C6.9,7.16 6.36,7.78 5.94,8.5C5.5,9.24 5.25,10 5.11,10.79L3.34,7M20.65,7L18.88,10.79C18.74,10 18.47,9.23 18.05,8.5C17.63,7.78 17.1,7.15 16.5,6.64M14,15A1,1 0 0,0 13,14H3A1,1 0 0,0 2,15A1,1 0 0,0 3,16H13A1,1 0 0,0 14,15M22,15A1,1 0 0,0 21,14H17A1,1 0 0,0 16,15A1,1 0 0,0 17,16H21A1,1 0 0,0 22,15M10,19A1,1 0 0,0 11,20H20A1,1 0 0,0 21,19A1,1 0 0,0 20,18H11A1,1 0 0,0 10,19M3,19A1,1 0 0,0 4,20H7A1,1 0 0,0 8,19A1,1 0 0,0 7,18H4A1,1 0 0,0 3,19M12,9A3,3 0 0,1 15,12H17A5,5 0 0,0 12,7A5,5 0 0,0 7,12H9A3,3 0 0,1 12,9Z","partly-rainy":"M12.75,4.47C15.1,5.5 16.35,8.03 15.92,10.46C17.19,11.56 18,13.19 18,15V15.17C18.31,15.06 18.65,15 19,15A3,3 0 0,1 22,18A3,3 0 0,1 19,21H17C17,21 16,21 16,20C16,19 17,19 17,19H19A1,1 0 0,0 20,18A1,1 0 0,0 19,17H16V15A4,4 0 0,0 12,11A4,4 0 0,0 8,15H6A2,2 0 0,0 4,17A2,2 0 0,0 6,19H7C7,19 8,19 8,20C8,21 7,21 7,21H6A4,4 0 0,1 2,17A4,4 0 0,1 6,13H6.27C5,11.45 4.6,9.24 5.5,7.25C6.72,4.5 9.97,3.24 12.75,4.47M11.93,6.3C10.16,5.5 8.09,6.31 7.31,8.07C6.85,9.09 6.93,10.22 7.41,11.13C8.5,9.83 10.16,9 12,9C12.7,9 13.38,9.12 14,9.34C13.94,8.06 13.18,6.86 11.93,6.3M13.55,2.63C13,2.4 12.45,2.23 11.88,2.12L14.37,0.82L15.27,3.71C14.76,3.29 14.19,2.93 13.55,2.63M6.09,3.44C5.6,3.79 5.17,4.19 4.8,4.63L4.91,1.82L7.87,2.5C7.25,2.71 6.65,3.03 6.09,3.44M18,8.71C17.91,8.12 17.78,7.55 17.59,7L19.97,8.5L17.92,10.73C18.03,10.08 18.05,9.4 18,8.71M3.04,10.3C3.11,10.9 3.25,11.47 3.43,12L1.06,10.5L3.1,8.28C3,8.93 2.97,9.61 3.04,10.3M12,18.91C12.59,19.82 13,20.63 13,21A1,1 0 0,1 12,22A1,1 0 0,1 11,21C11,20.63 11.41,19.82 12,18.91M12,15.62C12,15.62 9,19 9,21A3,3 0 0,0 12,24A3,3 0 0,0 15,21C15,19 12,15.62 12,15.62Z","speedometer-slow":"M12 16C13.66 16 15 14.66 15 13C15 11.88 14.39 10.9 13.5 10.39L3.79 4.77L9.32 14.35C9.82 15.33 10.83 16 12 16M12 3C10.19 3 8.5 3.5 7.03 4.32L9.13 5.53C10 5.19 11 5 12 5C16.42 5 20 8.58 20 13C20 15.21 19.11 17.21 17.66 18.65H17.65C17.26 19.04 17.26 19.67 17.65 20.06C18.04 20.45 18.68 20.45 19.07 20.07C20.88 18.26 22 15.76 22 13C22 7.5 17.5 3 12 3M2 13C2 15.76 3.12 18.26 4.93 20.07C5.32 20.45 5.95 20.45 6.34 20.06C6.73 19.67 6.73 19.04 6.34 18.65C4.89 17.2 4 15.21 4 13C4 12 4.19 11 4.54 10.1L3.33 8C2.5 9.5 2 11.18 2 13Z","wardrobe":"M6 2C4.89 2 4 2.9 4 4V19C4 20.11 4.89 21 6 21V22H8V21H16V22H18V21C19.11 21 20 20.11 20 19V4C20 2.9 19.11 2 18 2H6M6 4H11V19H6V4M13 4H18V19H13V4M8 10V13H10V10H8M14 10V13H16V10H14Z","melt":"M8 17.85C8 19.04 7.11 20 6 20S4 19.04 4 17.85C4 16.42 6 14 6 14S8 16.42 8 17.85M16.46 12V10.56L18.46 9.43L20.79 10.05L21.31 8.12L19.54 7.65L20 5.88L18.07 5.36L17.45 7.69L15.45 8.82L13 7.38V5.12L14.71 3.41L13.29 2L12 3.29L10.71 2L9.29 3.41L11 5.12V7.38L8.5 8.82L6.5 7.69L5.92 5.36L4 5.88L4.47 7.65L2.7 8.12L3.22 10.05L5.55 9.43L7.55 10.56V12H2V13H22V12H16.46M9.5 12V10.56L12 9.11L14.5 10.56V12H9.5M20 17.85C20 19.04 19.11 20 18 20S16 19.04 16 17.85C16 16.42 18 14 18 14S20 16.42 20 17.85M14 20.85C14 22.04 13.11 23 12 23S10 22.04 10 20.85C10 19.42 12 17 12 17S14 19.42 14 20.85Z","fan-down":"M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M19 19.17L22.17 16L23.59 17.41L19 22L14.41 17.41L15.83 16L19 19.17","fan-plus":"M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M20 15V18H23V20H20V23H18V20H15V18H18V15H20Z","fan1":"M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M17 15V17H18V23H20V15H17Z","fan2":"M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M16 15V17H19V18H18C16.9 18 16 18.9 16 20V23H21V21H18V20H19C20.11 20 21 19.11 21 18V17C21 15.9 20.11 15 19 15H16Z","fan3":"M13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19M12 13C11.43 13 11 12.55 11 12S11.43 11 12 11C12.54 11 13 11.45 13 12S12.54 13 12 13M21 21V20.5C21 19.67 20.33 19 19.5 19C20.33 19 21 18.33 21 17.5V17C21 15.89 20.1 15 19 15H16V17H19V18H17V20H19V21H16V23H19C20.11 23 21 22.11 21 21","rocket":"M13.13 22.19L11.5 18.36C13.07 17.78 14.54 17 15.9 16.09L13.13 22.19M5.64 12.5L1.81 10.87L7.91 8.1C7 9.46 6.22 10.93 5.64 12.5M21.61 2.39C21.61 2.39 16.66 .269 11 5.93C8.81 8.12 7.5 10.53 6.65 12.64C6.37 13.39 6.56 14.21 7.11 14.77L9.24 16.89C9.79 17.45 10.61 17.63 11.36 17.35C13.5 16.53 15.88 15.19 18.07 13C23.73 7.34 21.61 2.39 21.61 2.39M14.54 9.46C13.76 8.68 13.76 7.41 14.54 6.63S16.59 5.85 17.37 6.63C18.14 7.41 18.15 8.68 17.37 9.46C16.59 10.24 15.32 10.24 14.54 9.46M8.88 16.53L7.47 15.12L8.88 16.53M6.24 22L9.88 18.36C9.54 18.27 9.21 18.12 8.91 17.91L4.83 22H6.24M2 22H3.41L8.18 17.24L6.76 15.83L2 20.59V22M2 19.17L6.09 15.09C5.88 14.79 5.73 14.47 5.64 14.12L2 17.76V19.17Z","fan-auto":"M12.5 2C8.93 2 8.14 5.96 10.13 9.65C9.72 9.97 9.4 10.39 9.21 10.87C8.28 10.68 7.23 10.25 6.73 9.26C5.56 6.89 2 7 2 11.5C2 15.07 5.95 15.85 9.64 13.87C9.96 14.27 10.39 14.59 10.88 14.79C10.68 15.71 10.24 16.75 9.26 17.24C6.9 18.42 7 22 11.5 22C12.31 22 13 21.78 13.5 21.41C13.19 20.67 13 19.86 13 19C13 17.59 13.5 16.3 14.3 15.28C14.17 14.97 14.03 14.65 13.86 14.34C14.26 14 14.57 13.59 14.77 13.11C15.26 13.21 15.78 13.39 16.25 13.67C17.07 13.25 18 13 19 13C20.05 13 21.03 13.27 21.89 13.74C21.95 13.37 22 12.96 22 12.5C22 8.92 18.03 8.13 14.33 10.13C14 9.73 13.59 9.42 13.11 9.22C13.3 8.29 13.74 7.24 14.73 6.75C17.09 5.57 17 2 12.5 2M12 11C12.54 11 13 11.45 13 12C13 12.55 12.54 13 12 13C11.43 13 11 12.55 11 12C11 11.45 11.43 11 12 11M18 15C16.89 15 16 15.9 16 17V23H18V21H20V23H22V17C22 15.9 21.1 15 20 15M18 17H20V19H18Z","auto":"M12.92 1.58L11.18 2.58L12.39 4.67L11.8 6.85L9 7.6L7.38 6L7.42 3.59L5.43 3.59L5.43 5.42L3.59 5.42L3.6 7.42L6 7.42L7.65 9.03L6.9 11.82L4.68 12.4L2.59 11.2L1.59 12.93L3.17 13.84L2.26 15.42L4 16.42L5.19 14.33L7.42 13.75L7.92 14.26L9.32 12.86L8.78 12.32L9.53 9.54L12.32 8.78L12.85 9.32L14.26 7.91L13.73 7.37L14.32 5.19L16.41 4L15.41 2.25L13.83 3.16L12.92 1.58M20.72 4L4 20.72L5.27 22L10.16 17.11C10.63 17.43 11.15 17.68 11.71 17.83C14.38 18.55 17.12 16.96 17.83 14.29C18.22 12.86 17.93 11.36 17.11 10.16L22 5.27L20.72 4M18.74 9C19.18 9.63 19.53 10.38 19.75 11.19C19.97 12 20.03 12.81 19.96 13.61L22.65 10.41L18.74 9M19.32 15.95C19 16.67 18.5 17.35 17.93 17.94C17.34 18.53 16.66 19 15.96 19.34L20.05 20.06L19.32 15.95M9 18.71L10.41 22.66L13.59 19.95C12.81 20 12 19.97 11.19 19.76C10.36 19.54 9.62 19.17 9 18.71Z","heat-wave":"M8.5 4.5L5.4 9.5L8.5 14.7L5.2 20.5L3.4 19.6L6.1 14.7L3 9.5L6.7 3.6L8.5 4.5M14.7 4.4L11.6 9.5L14.7 14.5L11.4 20.3L9.6 19.4L12.3 14.5L9.2 9.5L12.9 3.5L14.7 4.4M21 4.4L17.9 9.5L21 14.5L17.7 20.3L15.9 19.4L18.6 14.5L15.5 9.5L19.2 3.5L21 4.4"};
+// ---------- State ----------
+const MODES = {
+  cool: { name: 'Cool', verb: 'Cooling to', c: '#45B4FF', rgb: [69,180,255] },
+  heat: { name: 'Heat', verb: 'Heating to', c: '#FF7A45', rgb: [255,122,69] },
+  auto: { name: 'Auto', verb: 'Keeping at', c: '#B9A2FF', rgb: [185,162,255] },
+  dry:  { name: 'Dry',  verb: 'Drying at',  c: '#F2C14E', rgb: [242,193,78] },
+  off:  { name: 'Off',  verb: 'Off',        c: '#8A97A8', rgb: [138,151,168] },
+};
+const MODE_KEYS = ['cool','heat','auto','dry','off'];
+const FANS = ['Auto','Quiet','Low','Medium','High','Max'];
+const VIBRATION = ['Off','Light','Medium','Strong'];
+const MIN = 16, MAX = 31;
 
-const COL = { white: '#FFFFFF', black: '#000000', graydark: '#455A64', graylight: '#90A4AE', red: '#F44336', green: '#4CAF50', amber: '#FFC107',
-  heat: '#FF5722', cool: '#2196F3', fan_only: '#00BCD4', dry: '#FF9800', heat_cool: '#FFC107', off: '#9E9E9E' };
-// The disc behind the number. Auto uses graylight in the firmware, not amber.
-const DISC = { off: '#000000', heat: COL.heat, cool: COL.cool, fan_only: COL.fan_only, dry: COL.dry, heat_cool: COL.graylight };
-// The RGB LED ring colours from the set_mode_* scripts (red, green, blue as 0..1)
-const RING = { heat: [1, .533, .118], cool: [.498, .675, 1], fan_only: [.749, .98, 1], dry: [1, .753, .549], heat_cool: [1, .894, .804] };
-const MODE_TEXT = { off: 'OFF', heat: 'HEAT TO', cool: 'COOL TO', fan_only: 'FAN ONLY', dry: 'DEHUMIDIFY', heat_cool: 'AUTO TO' };
-const MODE_ICON = { off: 'snowflake', heat: 'fire', cool: 'snowflake', fan_only: 'fan', dry: 'drop', heat_cool: 'auto' };
-const MODE_COLOR = { off: COL.white, heat: COL.heat, cool: COL.cool, fan_only: COL.fan_only, dry: COL.dry, heat_cool: COL.heat_cool };
-// State icons for the fan speed (set_fan_*). The fan menu page uses different icons for some of them; that is how the config is written.
-const FAN_STATE_ICON = { 'auto': 'fan-auto', 'quiet': 'fan-down', 'low': 'fan1', 'medium': 'fan2', 'high': 'fan3', 'super high': 'fan-plus' };
-const PRESET_ICON = { none: ['leaf', COL.white], eco: ['leaf', COL.green], comfort: ['sofa', COL.amber], boost: ['rocket', COL.red] };
-// From the icon text_sensor lambda in nesp.yaml. Fog is mapped to F0F91, which is a wardrobe, not fog.
-const WEATHER = [
-  ['mdi:weather-sunny', 'sunny', 'Sunny'], ['mdi:weather-partly-cloudy', 'partly-cloudy', 'Partly cloudy'], ['mdi:weather-cloudy', 'cloudy', 'Cloudy'],
-  ['mdi:weather-night', 'night', 'Clear night'], ['mdi:weather-rainy', 'rainy', 'Rainy'], ['mdi:weather-partly-rainy', 'partly-rainy', 'Partly rainy'],
-  ['mdi:weather-light-showers', 'partly-rainy', 'Light showers'], ['mdi:weather-pouring', 'pouring', 'Pouring'], ['mdi:weather-lightning-rainy', 'lightning', 'Thunderstorm'],
-  ['mdi:weather-lightning', 'lightning', 'Lightning'], ['mdi:weather-snowy', 'snowy', 'Snowy'], ['mdi:snowflake-melt', 'melt', 'Sleet'],
-  ['mdi:weather-hail', 'hail', 'Hail'], ['mdi:weather-windy', 'windy', 'Windy'], ['mdi:weather-hazy', 'hazy', 'Hazy'],
-  ['mdi:weather-fog', 'wardrobe', 'Fog (shows a wardrobe, a bug in the config)'], ['mdi:weather-hurricane', 'hurricane', 'Hurricane'],
+const S = {
+  mode: 'heat', lastMode: 'heat', target: 23, room: 18.2, outside: 12, fan: 0,
+  timerLeft: 0, timerDraft: 45, boostLeft: 0, boostFan: 0, boostTarget: 23, vibration: 1,
+  locked: false, night: false, sound: false,
+};
+let screen = 'home', sel = 0, selAnim = 0, changedAt = 0, lastInput = performance.now();
+let hold = null, toast = null, lockNudge = -1e4, needle = S.target, sendTimer = 0;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+
+const MENU = [
+  { id: 'mode',   icon: () => S.mode === 'off' ? 'cool' : S.mode, name: 'Mode', value: () => MODES[S.mode].name },
+  { id: 'fanScr', icon: 'fan',     name: 'Fan speed',   value: () => FANS[S.fan] },
+  { id: 'boost',  icon: 'boost',   name: 'Boost',       value: () => S.boostLeft > 0 ? 'Press to stop' : 'Full power, 20 min' },
+  { id: 'timer',  icon: 'timer',   name: 'Sleep timer', value: () => S.timerLeft > 0 ? `Off in ${Math.ceil(S.timerLeft)} min` : 'Not set' },
+  { id: 'idle',   icon: 'clock',   name: 'Clock',       value: () => 'Time and forecast' },
+  { id: 'lock',   icon: 'lock',    name: 'Child lock',  value: () => 'Lock the knob' },
+  { id: 'vibe',   icon: 'vibrate', name: 'Vibration',   value: () => VIBRATION[S.vibration] },
+  { id: 'back',   icon: 'back',    name: 'Back',        value: () => '' },
 ];
 
-/* ---------- Pretend Home Assistant (the truth) ---------- */
-const ENT = { climate: 'climate.ac_living_room', z1: 'cover.zone_1_downstairs', z2: 'cover.zone_2_upstairs' };
-const initial = () => ({
-  mode: 'cool', lastMode: 'cool', set: 22.0, cur: 24.5, hum: 55, fan: 'auto', preset: 'none',
-  z1: 'open', z2: 'closed', z1t: 22.4, z1h: 48, z2t: 23.9, z2h: 52,
-  wIcon: 'mdi:weather-partly-cloudy', wTemp: 19, wFeel: 18, wLow: 12, wHigh: 21, wRain: 30,
+// ---------- Feedback ----------
+let audio;
+function click(strong) {
+  if (!S.sound) return;
+  try {
+    audio = audio || new AudioContext();
+    audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = 'triangle'; o.frequency.value = strong ? 140 : 1900;
+    g.gain.setValueAtTime(strong ? .25 : .06, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t + (strong ? .09 : .018));
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .1);
+  } catch (e) { /* sound is optional */ }
+}
+function bump() { const d = $('device'); d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump'); click(true); }
+function say(text) { toast = { text, until: performance.now() + 2200 }; }
+function send(text) {
+  clearTimeout(sendTimer);
+  sendTimer = setTimeout(() => { $('sent').textContent = 'Sent to Home Assistant: ' + text; }, 600);
+}
+
+// ---------- Navigation ----------
+function go(name, index = 0) {
+  screen = name; sel = index; selAnim = index; changedAt = performance.now();
+}
+function setMode(m) {
+  if (m !== 'off') S.lastMode = m; else if (S.mode !== 'off') S.lastMode = S.mode;
+  S.mode = m;
+  if (m === 'off') { S.boostLeft = 0; S.timerLeft = 0; }
+  send(m === 'off' ? 'turn off' : 'mode ' + MODES[m].name.toLowerCase());
+}
+const clampTemp = t => Math.min(MAX, Math.max(MIN, t));
+function setTarget(t) { S.target = clampTemp(t); send(`set temperature ${S.target}°`); }
+function startBoost() {
+  if (S.mode === 'off') setMode(S.lastMode);
+  S.boostFan = S.fan; S.boostTarget = S.target;
+  const warming = S.mode === 'heat' || (S.mode === 'auto' && S.target > S.room);
+  S.boostLeft = 20; S.fan = FANS.length - 1;
+  setTarget(S.target + (warming ? 2 : -2));
+}
+function endBoost(restoreTarget) {
+  S.boostLeft = 0; S.fan = S.boostFan;
+  if (restoreTarget) setTarget(S.boostTarget);
+}
+
+// ---------- Input ----------
+let knurlAngle = 0;
+function turn(dir) {
+  lastInput = performance.now();
+  knurlAngle += dir * 9; $('knurl').style.transform = `rotate(${knurlAngle}deg)`;
+  if (S.locked) { lockNudge = performance.now(); bump(); return; }
+  if (screen === 'home' && S.mode === 'off') { say('Hold to turn on'); return; }
+  click();
+  const wrap = n => (sel = (sel + dir + n) % n);
+  switch (screen) {
+    case 'idle': go('home'); break;
+    case 'home': {
+      if (S.boostLeft > 0) endBoost(false);
+      const next = clampTemp(S.target + dir);
+      if (next === S.target) { bump(); say(dir > 0 ? `${MAX}° is the highest` : `${MIN}° is the lowest`); }
+      else setTarget(next);
+      break;
+    }
+    case 'menu': wrap(MENU.length); break;
+    case 'mode': wrap(MODE_KEYS.length); break;
+    case 'fanScr': setFan(S.fan + dir); break;
+    case 'timer': S.timerDraft = Math.min(180, Math.max(0, S.timerDraft + dir * 15)); break;
+  }
+}
+function setFan(i) {
+  const n = Math.min(FANS.length - 1, Math.max(0, i));
+  if (n !== i) bump(); else send('fan ' + FANS[n].toLowerCase());
+  S.fan = n;
+}
+function press() {
+  lastInput = performance.now();
+  if (S.locked) { lockNudge = performance.now(); bump(); return; }
+  click(true);
+  switch (screen) {
+    case 'home': go('menu'); break;
+    case 'menu': pick(MENU[sel].id); break;
+    case 'mode': setMode(MODE_KEYS[sel]); go('home'); break;
+    case 'timer':
+      S.timerLeft = S.timerDraft;
+      if (S.timerDraft && S.mode === 'off') setMode(S.lastMode);
+      go('home'); say(S.timerDraft ? 'Sleep timer started' : 'Timer cleared');
+      break;
+    default: go('home');
+  }
+}
+function pick(id) {
+  if (id === 'mode') go('mode', Math.max(0, MODE_KEYS.indexOf(S.mode)));
+  else if (id === 'fanScr') go('fanScr');
+  else if (id === 'boost') {
+    if (S.boostLeft > 0) { endBoost(true); say('Boost stopped'); } else startBoost();
+    go('home');
+  }
+  else if (id === 'timer') { S.timerDraft = S.timerLeft ? Math.ceil(S.timerLeft / 15) * 15 : 45; go('timer'); }
+  else if (id === 'idle') go('idle');
+  else if (id === 'lock') { S.locked = true; go('home'); say('Locked'); }
+  else if (id === 'vibe') { S.vibration = (S.vibration + 1) % VIBRATION.length; if (S.vibration) bump(); }
+  else go('home');
+}
+function longPress() {
+  lastInput = performance.now();
+  click(true);
+  if (S.locked) { S.locked = false; say('Unlocked'); go('home'); }
+  else if (screen === 'home') { setMode(S.mode === 'off' ? S.lastMode : 'off'); say(S.mode === 'off' ? 'Turned off' : 'Turned on'); }
+  else go('home');
+}
+
+const holdTime = () => S.locked ? 1600 : 650;
+function startHold() {
+  lastInput = performance.now();
+  hold = { t: performance.now(), done: false };
+  const h = hold;
+  h.timer = setTimeout(() => { h.done = true; hold = null; longPress(); }, holdTime());
+}
+function endHold(asPress) {
+  if (!hold) return;
+  clearTimeout(hold.timer); hold = null;
+  if (asPress) press();
+}
+
+const dev = $('device');
+let drag = null;
+const angleOf = e => { const r = dev.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
+dev.addEventListener('pointerdown', e => {
+  dev.setPointerCapture(e.pointerId);
+  drag = { last: angleOf(e), acc: 0, moved: false, x: e.clientX, y: e.clientY };
+  startHold();
 });
-let ha = initial();
-let lat = 150;
+dev.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const a = angleOf(e); let d = a - drag.last;
+  if (d > 180) d -= 360; if (d < -180) d += 360;
+  drag.last = a; drag.acc += d;
+  if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) { drag.moved = true; endHold(false); }
+  while (drag.moved && Math.abs(drag.acc) >= 14) { const s = Math.sign(drag.acc); drag.acc -= s * 14; turn(s); }
+});
+dev.addEventListener('pointerup', () => { if (drag && !drag.moved) endHold(true); drag = null; });
+dev.addEventListener('pointercancel', () => { endHold(false); drag = null; });
+let wheelAcc = 0;
+dev.addEventListener('wheel', e => {
+  e.preventDefault();
+  wheelAcc += e.deltaY * (e.deltaMode === 1 ? 33 : 1);
+  if (Math.abs(wheelAcc) >= 40) { turn(wheelAcc > 0 ? 1 : -1); wheelAcc = 0; }
+}, { passive: false });
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, button')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); turn(e.key === 'ArrowRight' ? 1 : -1); }
+  else if ((e.key === 'Enter' || (e.key === ' ' && e.target === dev))) { e.preventDefault(); if (!e.repeat) startHold(); }
+});
+document.addEventListener('keyup', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.target.matches('input, button')) endHold(true); });
+$('left').onclick = () => turn(-1);
+$('right').onclick = () => turn(1);
+$('push').onclick = () => press();
+$('hold').onclick = () => { if (!hold) startHold(); };
 
-/* ---------- What the device knows (updated by "state changes" after the delay) ---------- */
-let dev = JSON.parse(JSON.stringify(ha));
-let page = 'main';          // main_page, menu_page, mode_page, preset_page, fan_page
-let focusIdx = 0;
+// ---------- Drawing ----------
+const cv = $('screen'), g = cv.getContext('2d');
+const paths = {};
+for (const k in ICONS) paths[k] = new Path2D(ICONS[k]);
+function resize() {
+  const px = Math.round(cv.clientWidth * (window.devicePixelRatio || 1));
+  if (px && cv.width !== px) cv.width = cv.height = px;
+}
+const RAD = Math.PI / 180;
+const polar = (a, r) => [240 + Math.cos(a * RAD) * r, 240 + Math.sin(a * RAD) * r];
+const tAngle = t => 135 + (Math.min(MAX, Math.max(MIN, t)) - MIN) / (MAX - MIN) * 270;
+const rgba = (rgb, a) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
+function text(s, x, y, size, color = '#fff', weight = 400, align = 'center') {
+  g.font = `${weight} ${size}px Outfit, system-ui, sans-serif`;
+  g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle';
+  g.fillText(s, x, y);
+}
+function icon(name, x, y, size, color = '#fff', spin = 0) {
+  g.save(); g.translate(x, y); g.rotate(spin); g.scale(size / 24, size / 24); g.translate(-12, -12);
+  g.fillStyle = color; g.fill(paths[name]); g.restore();
+}
+function arc(r, a0, a1, width, color, cap = 'round') {
+  g.beginPath(); g.arc(240, 240, r, a0 * RAD, a1 * RAD);
+  g.lineWidth = width; g.strokeStyle = color; g.lineCap = cap; g.stroke();
+}
+function line(a, r0, r1, width, color) {
+  g.beginPath(); g.moveTo(...polar(a, r0)); g.lineTo(...polar(a, r1));
+  g.lineWidth = width; g.strokeStyle = color; g.lineCap = 'round'; g.stroke();
+}
+function glow(rgb, y, strength) {
+  const grad = g.createRadialGradient(240, y, 10, 240, y, 340);
+  grad.addColorStop(0, rgba(rgb, strength));
+  grad.addColorStop(.55, rgba(rgb, strength * .3));
+  grad.addColorStop(1, rgba(rgb, 0));
+  g.fillStyle = grad; g.fillRect(0, 0, 480, 480);
+}
+const tempRGB = t => {
+  const stops = [[8,[80,120,255]],[17,[69,180,255]],[22,[110,215,180]],[26,[255,190,80]],[32,[255,100,60]]];
+  if (t <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) {
+    const [a, ca] = stops[i-1], [b, cb] = stops[i], f = (t - a) / (b - a);
+    return ca.map((v, k) => Math.round(v + (cb[k] - v) * f));
+  }
+  return stops[stops.length-1][1];
+};
+const hourNow = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
+const clock12 = h => { h = (h % 24 + 24) % 24; let hh = Math.floor(h), mm = Math.round((h - hh) * 60); if (mm === 60) { mm = 0; hh++; } return `${hh % 12 || 12}:${String(mm).padStart(2,'0')}`; };
+const ampm = h => ((h % 24 + 24) % 24) < 12 ? 'am' : 'pm';
 
-const $ = (id) => document.getElementById(id);
+// How far the room has to move, in the direction the current mode can move it
+function gap() {
+  const d = S.target - S.room;
+  if (S.mode === 'off') return 0;
+  if (S.mode === 'heat') return Math.max(0, d);
+  if (S.mode === 'auto') return Math.abs(d);
+  return Math.max(0, -d);
+}
+const rate = () => S.boostLeft > 0 ? .3 : .15;
+function accent() {
+  if (S.mode === 'auto') return S.target > S.room + .2 ? MODES.heat : S.target < S.room - .2 ? MODES.cool : MODES.auto;
+  return MODES[S.mode];
+}
+
+function drawHome(now) {
+  if (S.mode === 'off') return drawOff();
+  const m = accent(), working = gap() > .3;
+  glow(m.rgb, S.mode === 'heat' || (S.mode === 'auto' && S.target > S.room) ? 480 : 0, working ? .55 : .3);
+
+  const lo = Math.min(needle, S.room), hi = Math.max(needle, S.room);
+  for (let i = 0; i <= 60; i++) {
+    const t = MIN + i * (MAX - MIN) / 60, a = tAngle(t);
+    if (t >= lo - .05 && t <= hi + .05) {
+      let wave = 1;
+      if (working && !reduced) {
+        const along = needle > S.room ? t - lo : hi - t;
+        wave = .55 + .45 * Math.pow((Math.sin(along * 3.2 - now / 220) + 1) / 2, 2);
+      }
+      line(a, 208, 230, 5, rgba(m.rgb, wave));
+    } else line(a, 215, 228, 3, 'rgba(255,255,255,.16)');
+  }
+  g.save(); g.shadowColor = m.c; g.shadowBlur = 18;
+  line(tAngle(needle), 198, 232, 9, '#fff'); g.restore();
+  const [dx, dy] = polar(tAngle(S.room), 192);
+  g.beginPath(); g.arc(dx, dy, 5, 0, 7); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke();
+
+  text(S.boostLeft > 0 ? 'Boosting to' : working ? m.verb : 'Comfortable at', 240, 120, 36, m.c, 300);
+  const whole = String(Math.round(S.target));
+  g.font = '300 156px Outfit, system-ui, sans-serif';
+  const ww = g.measureText(whole).width;
+  const x = 240 - (ww + 28) / 2;
+  text(whole, x, 222, 156, '#fff', 300, 'left');
+  text('°', x + ww + 4, 192, 62, '#fff', 300, 'left');
+
+  let sub = 'Humidity 55%';
+  if (S.boostLeft > 0) sub = `${Math.ceil(S.boostLeft)} min of boost left`;
+  else if (S.timerLeft > 0) sub = `Turns off in ${Math.ceil(S.timerLeft)} min`;
+  text(`Room ${S.room.toFixed(1)}°`, 240, 329, 28, '#fff', 300);
+  text(sub, 240, 364, 22, 'rgba(255,255,255,.7)', 300);
+
+  g.font = '300 22px Outfit, system-ui, sans-serif';
+  const fx = 240 - (38 + g.measureText(FANS[S.fan]).width) / 2;
+  icon('fan', fx + 15, 420, 28);
+  text(FANS[S.fan], fx + 38, 421, 22, '#fff', 300, 'left');
+}
+
+function drawOff() {
+  glow(MODES.off.rgb, 480, .22);
+  for (let i = 0; i <= 60; i++) line(tAngle(MIN + i * (MAX - MIN) / 60), 218, 228, 2, 'rgba(255,255,255,.12)');
+  icon('power', 240, 110, 42, '#8A97A8');
+  text(`${S.room.toFixed(1)}°`, 240, 214, 104, '#fff', 300);
+  text('inside', 240, 289, 28, 'rgba(255,255,255,.6)', 300);
+  text(`${S.outside}° outside`, 240, 335, 28, '#fff', 300);
+  text('Hold to turn on', 240, 396, 22, '#8A97A8', 300);
+}
+
+function drawRing(items, centre, m) {
+  glow(m.rgb, 240, .22);
+  const n = items.length, step = 360 / n;
+  let d = sel - selAnim;
+  if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+  selAnim = (selAnim + d * (reduced ? 1 : .28) + n) % n;
+  arc(182, 0, 360, 1.5, 'rgba(255,255,255,.12)');
+  items.forEach((it, i) => {
+    const [x, y] = polar(-90 + i * step, 182);
+    g.beginPath(); g.arc(x, y, 31, 0, 7); g.fillStyle = '#12171c'; g.fill();
+    icon(it.icon, x, y, 30, it.color || 'rgba(255,255,255,.85)');
+  });
+  const [sx, sy] = polar(-90 + selAnim * step, 182);
+  g.save(); g.shadowColor = centre.color; g.shadowBlur = 24;
+  g.beginPath(); g.arc(sx, sy, 41, 0, 7); g.fillStyle = centre.color; g.fill(); g.restore();
+  icon(items[sel].icon, sx, sy, 40, '#06090c');
+  icon(centre.icon, 240, 188, 68, centre.color);
+  text(centre.name, 240, 258, 40, '#fff', 300);
+  text(centre.value, 240, 301, 21, 'rgba(255,255,255,.65)');
+}
+
+function drawMenu() {
+  const m = accent(), it = MENU[sel];
+  const items = MENU.map(x => ({ icon: typeof x.icon === 'function' ? x.icon() : x.icon }));
+  drawRing(items, { icon: items[sel].icon, name: it.name, value: it.value(), color: m.c }, m);
+}
+function drawModes() {
+  const k = MODE_KEYS[sel], m = MODES[k];
+  const items = MODE_KEYS.map(x => ({ icon: x === 'off' ? 'power' : x, color: MODES[x].c }));
+  drawRing(items, { icon: items[sel].icon, name: m.name, value: k === S.mode ? 'Current mode' : 'Press to choose', color: m.c }, m);
+}
+function drawFan(now) {
+  const m = accent();
+  glow(m.rgb, 240, .12 + S.fan * .05);
+  for (let i = 0; i < 5; i++) {
+    const a = 138 + i * 54.5;
+    const on = S.fan === 0 ? .25 + (reduced ? .2 : .35 * (Math.sin(now / 350 - i * .8) + 1) / 2) : (i < S.fan ? 1 : .13);
+    arc(212, a, a + 46, 16 + i * 4, S.fan === 0 || i < S.fan ? rgba(m.rgb, on) : 'rgba(255,255,255,.13)', 'butt');
+  }
+  const speed = S.fan === 0 ? 3 : S.fan;
+  icon('fan', 240, 195, 128, '#fff', reduced ? 0 : now / 1000 * speed * 2.2);
+  text(FANS[S.fan], 240, 304, 48, '#fff', 300);
+  text('Fan speed', 240, 350, 22, 'rgba(255,255,255,.65)');
+  text('Press to finish', 240, 420, 20, m.c);
+}
+function drawTimer() {
+  const m = accent(), v = S.timerDraft;
+  glow(m.rgb, 240, .18);
+  for (let i = 0; i < 60; i++) line(-90 + i * 6, 204, 229, 5, i < v / 3 ? m.c : 'rgba(255,255,255,.13)');
+  icon('timer', 240, 108, 40, m.c);
+  text(v ? String(v) : 'Off', 240, 215, 130, '#fff', 200);
+  if (v) {
+    const off = hourNow() + v / 60;
+    text('minutes', 240, 297, 26);
+    text(`Turns off at ${clock12(off)} ${ampm(off)}`, 240, 337, 21, 'rgba(255,255,255,.65)');
+  } else text('No sleep timer', 240, 307, 26);
+  text(v ? 'Press to start' : 'Press to save', 240, 392, 20, m.c);
+}
+function drawIdle() {
+  const d = new Date(), nowH = d.getHours();
+  const forecast = h => Math.round(S.outside + 5 * (Math.sin((h - 9) / 24 * Math.PI * 2) - Math.sin((nowH - 9) / 24 * Math.PI * 2)));
+  // Next twelve hours of weather, each at its own place on a clock face
+  for (let i = 0; i < 12; i++) {
+    const h = nowH + i, a = -90 + (h % 12) * 30, t = forecast(h);
+    arc(223, a + 2, a + 28, i === 0 ? 20 : 10, rgba(tempRGB(t), 1 - i * .045), 'butt');
+    text(`${t}°`, ...polar(a + 15, 192), i === 0 ? 24 : 18, i === 0 ? '#fff' : 'rgba(255,255,255,.6)');
+  }
+  text(clock12(hourNow()), 240, 205, 104, '#fff', 200);
+  text(d.toLocaleDateString('en-NZ', { weekday: 'long' }), 240, 270, 24, 'rgba(255,255,255,.6)');
+  icon(S.night ? 'night' : 'partly', 205, 316, 34);
+  text(`${S.outside}°`, 233, 317, 30, '#fff', 400, 'left');
+  text(`${S.room.toFixed(1)}° inside`, 240, 358, 21, accent().c);
+}
+
+function draw(now) {
+  resize();
+  const k = cv.width / 480;
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = '#000'; g.fillRect(0, 0, 480, 480);
+  const p = reduced ? 1 : Math.min(1, (now - changedAt) / 240), ease = 1 - Math.pow(1 - p, 3);
+  g.save();
+  g.globalAlpha = ease;
+  g.translate(240, 240); g.scale(.94 + .06 * ease, .94 + .06 * ease); g.translate(-240, -240);
+  ({ home: drawHome, menu: drawMenu, mode: drawModes, fanScr: drawFan, timer: drawTimer, idle: drawIdle })[screen](now);
+  g.restore();
+
+  if (S.locked) {
+    const nudged = now - lockNudge < 1800;
+    if (nudged || hold) {
+      g.fillStyle = 'rgba(0,0,0,.95)'; g.fillRect(0, 0, 480, 480);
+      icon('lock', 240, 175, 96);
+      text('Locked', 240, 272, 40, '#fff', 300);
+      text('Keep holding to unlock', 240, 318, 22, 'rgba(255,255,255,.7)');
+    } else if (screen === 'home') icon('lock', 240, 70, 30);
+  }
+  if (hold && now - hold.t > 180) {
+    const f = Math.min(1, (now - hold.t) / holdTime());
+    arc(235, -90, -90 + 360 * f, 10, '#fff');
+  }
+  if (toast && now < toast.until) {
+    g.font = '400 21px Outfit, system-ui, sans-serif';
+    const w = g.measureText(toast.text).width + 40;
+    g.beginPath(); g.roundRect(240 - w / 2, 372, w, 44, 22); g.fillStyle = '#fff'; g.fill();
+    text(toast.text, 240, 395, 21, '#06090c');
+  }
+  if (S.night) { g.fillStyle = `rgba(0,0,0,${screen === 'idle' ? .55 : .28})`; g.fillRect(0, 0, 480, 480); }
+}
+
+// ---------- Light ring: 13 LEDs ----------
 const NS = 'http://www.w3.org/2000/svg';
-function el(tag, attrs = {}, parent) {
-  const e = document.createElementNS(NS, tag);
-  for (const k in attrs) e.setAttribute(k, attrs[k]);
-  if (parent) parent.appendChild(e);
-  return e;
-}
-const fmt1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
-const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
-
-/* ---------- Log ---------- */
-function log(kind, text) {
-  const li = document.createElement('li');
-  li.className = kind;
-  const t = new Date().toLocaleTimeString('en-NZ', { hour12: false });
-  li.textContent = `${t}  ${kind === 'out' ? '→' : kind === 'in' ? '←' : '·'} ${text}`;
-  const ul = $('log'); ul.prepend(li);
-  while (ul.children.length > 80) ul.lastChild.remove();
-}
-
-/* ---------- Device actions: homeassistant.action calls ---------- */
-function haAction(action, data) {
-  log('out', `${action} ${JSON.stringify(data)}`);
-  setTimeout(() => {
-    handleAction(action, data);
-    syncToDevice();
-  }, lat);
-}
-function handleAction(action, d) {
-  switch (action) {
-    case 'climate.set_temperature': ha.set = clamp(Math.round(d.temperature * 2) / 2, 16, 30); break;
-    case 'climate.turn_on': if (ha.mode === 'off') ha.mode = ha.lastMode || 'cool'; break;
-    case 'climate.toggle': if (ha.mode === 'off') ha.mode = ha.lastMode || 'cool'; else { ha.lastMode = ha.mode; ha.mode = 'off'; } break;
-    case 'climate.set_hvac_mode': if (d.hvac_mode !== 'off') ha.lastMode = d.hvac_mode; ha.mode = d.hvac_mode; break;
-    case 'climate.set_fan_mode': ha.fan = d.fan_mode; break;
-    case 'climate.set_preset_mode': ha.preset = d.preset_mode; break;
-    case 'cover.toggle': { const k = d.entity_id === ENT.z1 ? 'z1' : 'z2'; ha[k] = ha[k] === 'open' ? 'closed' : 'open'; break; }
+const leds = Array.from({ length: 13 }, (_, i) => {
+  const c = document.createElementNS(NS, 'circle'), a = (-90 + i * 360 / 13) * RAD;
+  c.setAttribute('cx', 50 + Math.cos(a) * 42.1); c.setAttribute('cy', 50 + Math.sin(a) * 42.1); c.setAttribute('r', 1.05);
+  $('leds').appendChild(c); return c;
+});
+function drawLeds(now) {
+  const warning = S.locked && now - lockNudge < 1800;
+  let rgb = accent().rgb, level = () => .4;
+  if (warning) { rgb = [255,48,48]; level = () => 1; }
+  else if (screen === 'timer') level = i => i / 13 < S.timerDraft / 180 ? 1 : .06;
+  else if (screen === 'fanScr' || S.boostLeft > 0) {
+    const speed = S.boostLeft > 0 ? 6 : 1.5 + (S.fan || 3);
+    level = i => reduced ? .7 : .1 + .9 * Math.pow((Math.sin(now / 1000 * speed * 1.6 - i * .483) + 1) / 2, 3);
+  } else if (gap() > .3 && !reduced) level = () => .6 + .35 * Math.sin(now / 900);
+  const dark = !warning && (S.mode === 'off' || screen === 'idle');
+  leds.forEach((c, i) => {
+    const v = dark ? 0 : level(i) * (S.night ? .25 : 1);
+    c.style.fill = v > .02 ? rgba(rgb, v) : '#22282d';
+    c.style.filter = v > .3 ? `drop-shadow(0 0 ${v * 2}px ${rgba(rgb, 1)})` : 'none';
+  });
+  const spill = dark ? 'transparent' : rgba(rgb, 1);
+  if (spill !== document.documentElement.dataset.spill) {
+    document.documentElement.dataset.spill = spill;
+    document.documentElement.style.setProperty('--glow', spill);
   }
 }
-function syncToDevice(quiet) {
-  // Everything the device subscribes to arrives as a state change
-  const changed = [];
-  for (const k of Object.keys(ha)) if (JSON.stringify(ha[k]) !== JSON.stringify(dev[k]) && k !== 'lastMode') changed.push(`${k}=${ha[k]}`);
-  if (!changed.length) return;
-  dev = JSON.parse(JSON.stringify(ha));
-  if (!quiet) log('in', changed.join(', '));
-  paintPanel();
-  render();
+
+// ---------- Simulation loop ----------
+let prev = performance.now(), uiTick = 0;
+function frame(now) {
+  const mins = Math.min(.5, (now - prev) / 3000); prev = now;
+  if (gap() > 0) S.room += Math.sign(S.target - S.room) * Math.min(gap(), rate() * mins);
+  else S.room += Math.sign(S.outside - S.room) * Math.min(Math.abs(S.outside - S.room), .008 * mins);
+  if (S.boostLeft > 0) { S.boostLeft -= mins; if (S.boostLeft <= 0) { endBoost(true); say('Boost finished'); } }
+  if (S.timerLeft > 0) { S.timerLeft -= mins; if (S.timerLeft <= 0) { setMode('off'); say('Sleep timer finished'); } }
+
+  const quiet = now - lastInput;
+  if (!['home','idle'].includes(screen) && quiet > 15000) go('home');
+  else if (screen === 'home' && quiet > 45000) go('idle');
+
+  needle += (S.target - needle) * (reduced ? 1 : .22);
+  draw(now); drawLeds(now);
+  if (now - uiTick > 250) {
+    uiTick = now;
+    if (document.activeElement !== $('room')) $('room').value = S.room;
+    $('roomOut').textContent = S.room.toFixed(1) + '°';
+    $('outOut').textContent = S.outside + '°';
+  }
+  requestAnimationFrame(frame);
 }
 
-/* ---------- Dial input: the rotary encoder and its push button ---------- */
-function wake() { /* light.turn_on: backlight. The sim backlight is always on. */ }
-function rotate(dir) {
-  wake();
-  if (page === 'main') {
-    // sensor rotary_encoder.on_value: turn the system on when it is off
-    if (dev.mode === 'off') { haAction('climate.turn_on', { entity_id: ENT.climate }); return; }
-    // on_clockwise / on_anticlockwise: only when not off and not fan only
-    if (dev.mode === 'fan_only') { note('Fan only has no target temperature, so turning does nothing.'); return; }
-    haAction('climate.set_temperature', { entity_id: ENT.climate, temperature: dev.set + 0.5 * dir });
-  } else {
-    // LVGL moves focus between the enabled buttons, wrapping round
-    const n = buttons().length;
-    focusIdx = (focusIdx + dir + n) % n;
-    render();
-  }
+// ---------- Page controls ----------
+function reset() {
+  if (S.boostLeft > 0) endBoost(true);
+  S.locked = false; S.timerLeft = 0; toast = null; endHold(false);
+  if (S.mode === 'off') S.mode = S.lastMode;
 }
-function push() {
-  wake();
-  if (page === 'main') { showPage('menu'); return; }
-  const b = buttons()[focusIdx];
-  if (b) b.press();
-}
-let noteT = 0;
-function note(t) { const now = Date.now(); if (now - noteT > 1500) { log('note', t); noteT = now; } }
-
-/* ---------- Pages and menu buttons ---------- */
-function showPage(p) {
-  page = p;
-  focusIdx = Math.max(0, buttons().findIndex((b) => b.initial));
-  if (focusIdx < 0) focusIdx = 0;
-  render();
-}
-const goMain = () => showPage('main');
-const act = (a, d) => haAction(a, Object.assign({ entity_id: ENT.climate }, d));
-
-function buttons() {
-  if (page === 'menu') return [
-    { id: 'z2', x: 0, y: -210, icon: 'floor2', color: dev.z2 === 'open' ? COL.white : COL.graydark, label: 'Upstairs\nZone', press: () => haAction('cover.toggle', { entity_id: ENT.z2 }) },
-    { id: 'z1', x: 105, y: -182, icon: 'floor1', color: dev.z1 === 'open' ? COL.white : COL.graydark, label: 'Downstairs\nZone', press: () => haAction('cover.toggle', { entity_id: ENT.z1 }) },
-    { id: 'back', x: 182, y: -105, icon: 'back', color: COL.white, label: 'Back', press: goMain },
-    { id: 'power', x: 210, y: 0, icon: 'power', initial: true, color: dev.mode === 'off' ? COL.graydark : COL.white, label: dev.mode === 'off' ? 'Turn On' : 'Turn Off',
-      press: () => { haAction('climate.toggle', { entity_id: ENT.climate }); goMain(); } },
-    { id: 'mode', x: 182, y: 105, icon: MODE_ICON[dev.mode], color: MODE_COLOR[dev.mode], label: 'Mode', press: () => showPage('mode') },
-    { id: 'preset', x: 105, y: 182, icon: PRESET_ICON[dev.preset][0], color: PRESET_ICON[dev.preset][1], label: 'Presets', press: () => showPage('preset') },
-    { id: 'fan', x: 0, y: 210, icon: FAN_STATE_ICON[dev.fan], color: COL.white, label: 'Fan\nSpeed', press: () => showPage('fan') },
-  ];
-  if (page === 'mode') {
-    const m = (id, x, y, icon, hv, label, init) => ({ id, x, y, icon, label, initial: init, color: dev.mode === hv ? MODE_COLOR[hv] : COL.white,
-      press: () => { act('climate.set_hvac_mode', { hvac_mode: hv }); goMain(); } });
-    return [
-      { id: 'back', x: 105, y: -182, icon: 'back', color: COL.white, label: 'Back', press: () => showPage('menu') },
-      m('auto', 182, -105, 'auto', 'heat_cool', 'Auto'),
-      m('cool', 210, 0, 'snowflake', 'cool', 'Cool', true),
-      m('heat', 182, 105, 'fire', 'heat', 'Heat'),
-      m('fan', 105, 182, 'fan', 'fan_only', 'Fan'),
-      m('dry', 0, 210, 'drop', 'dry', 'Dehumidify'),
-    ];
-  }
-  if (page === 'preset') {
-    const p = (id, x, y, icon, name, label, init) => ({ id, x, y, icon, label, initial: init, color: dev.preset === name ? PRESET_ICON[name][1] : COL.white,
-      press: () => { act('climate.set_preset_mode', { preset_mode: dev.preset === name ? 'none' : name }); goMain(); } });
-    return [
-      { id: 'back', x: 182, y: -105, icon: 'back', color: COL.white, label: 'Back', press: () => showPage('menu') },
-      p('eco', 210, 0, 'leaf', 'eco', 'Eco', true),
-      p('comfort', 182, 105, 'sofa', 'comfort', 'Comfort'),
-      p('boost', 105, 182, 'rocket', 'boost', 'Boost'),
-    ];
-  }
-  if (page === 'fan') {
-    const f = (id, x, y, icon, mode, label, init) => ({ id, x, y, icon, label, initial: init, color: COL.white,
-      press: () => { act('climate.set_fan_mode', { fan_mode: mode }); goMain(); } });
-    return [
-      { id: 'back', x: 0, y: -210, icon: 'back', color: COL.white, label: 'Back', press: () => showPage('menu') },
-      f('auto', 105, -182, 'fan-auto', 'auto', 'Auto', true),
-      f('superhigh', 182, -105, 'fan3', 'super high', 'Super High'),
-      f('high', 210, 0, 'speedometer', 'high', 'High'),
-      f('medium', 182, 105, 'fan2', 'medium', 'Medium'),
-      f('low', 105, 182, 'speedometer-slow', 'low', 'Low'),
-      f('quiet', 0, 210, 'fan1', 'quiet', 'Quiet'),
-    ];
-  }
-  return [];
-}
-
-/* ---------- Drawing ---------- */
-const svg = $('screen');
-const V = {};   // handles to the persistent SVG nodes
-const MIN = 12, MAX = 34, A0 = 135, SWEEP = 270;
-const angleOf = (t) => A0 + (clamp(t, MIN, MAX) - MIN) / (MAX - MIN) * SWEEP;
-const pt = (r, deg) => [240 + r * Math.cos(deg * Math.PI / 180), 240 + r * Math.sin(deg * Math.PI / 180)];
-function arcPath(r, a1, a2) {
-  const [x1, y1] = pt(r, a1), [x2, y2] = pt(r, a2);
-  const large = (a2 - a1) > 180 ? 1 : 0;
-  return `M${x1.toFixed(2)} ${y1.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
-}
-function icon(parent, name, size) {
-  const g = el('g', {}, parent);
-  const p = el('path', { d: ICONS[name] || '' }, g);
-  g._p = p; g._size = size;
-  g.set = (n, cx, cy, fill) => {
-    const s = g._size / 24;
-    g.setAttribute('transform', `translate(${(cx - g._size / 2).toFixed(1)} ${(cy - g._size / 2).toFixed(1)}) scale(${s})`);
-    if (n) p.setAttribute('d', ICONS[n] || '');
-    if (fill) p.setAttribute('fill', fill);
+const heating = () => { S.mode = S.lastMode = 'heat'; S.target = 23; S.room = 18.2; go('home'); };
+const demos = [
+  ['Heating', 'Lit ticks flow from the room temperature up to your setting.', heating],
+  ['Cooling', 'The whole screen and the light ring turn blue.', () => { S.mode = S.lastMode = 'cool'; S.target = 20; S.room = 25.8; go('home'); }],
+  ['Menu', 'Turn to move around the ring, press to choose.', () => go('menu')],
+  ['On and off', 'Hold the knob. A white ring fills while you hold. Turning alone never switches it on.', () => { go('home'); startHold(); }],
+  ['Fan speed', 'The fan spins at the speed you pick and the light ring chases it.', () => go('fanScr')],
+  ['Boost', 'Fan on max and two degrees further for 20 minutes, then it puts everything back.', () => { heating(); startBoost(); }],
+  ['Sleep timer', 'Turn to choose the minutes and see what time it will switch off.', () => { S.timerDraft = 45; go('timer'); }],
+  ['Child lock', 'Turning and pressing do nothing. Hold for longer to unlock.', () => { S.locked = true; go('home'); lockNudge = performance.now(); }],
+  ['Clock', 'Appears after 45 seconds, with the next 12 hours of weather around the edge.', () => go('idle')],
+];
+demos.forEach(([name, desc, run]) => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.textContent = name;
+  b.onclick = () => {
+    reset(); lastInput = performance.now(); run(); $('about').textContent = desc;
+    if (matchMedia('(max-width: 600px)').matches) $('device').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
   };
-  return g;
-}
-function text(parent, size, anchor = 'middle', fill = '#fff') {
-  return el('text', { 'font-family': 'Roboto, "Helvetica Neue", Arial, sans-serif', 'font-size': size, 'text-anchor': anchor, fill, 'dominant-baseline': 'central', style: 'white-space:pre' }, parent);
-}
-const measure = (() => { const c = document.createElement('canvas').getContext('2d'); return (s, size) => { c.font = `${size}px Roboto, Arial, sans-serif`; return c.measureText(s).width; }; })();
+  $('features').appendChild(b);
+});
 
-function build() {
-  const defs = el('defs', {}, svg);
-  el('rect', { width: 480, height: 480, fill: '#000' }, svg);
+// The website passes its light or dark choice in the address; on its own, follow the system
+const theme = new URLSearchParams(location.search).get('theme');
+const darkPage = theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+const paint = () => { document.documentElement.dataset.room = S.night || darkPage ? 'night' : 'day'; };
+paint();
+$('night').onclick = e => { S.night = !S.night; e.target.setAttribute('aria-pressed', S.night); paint(); };
+$('sound').onclick = e => { S.sound = !S.sound; e.target.setAttribute('aria-pressed', S.sound); click(true); };
+$('room').oninput = e => { S.room = +e.target.value; };
+$('outside').value = S.outside;
+$('outside').oninput = e => { S.outside = +e.target.value; };
 
-  /* main_page */
-  const m = V.main = el('g', { class: 'pg' }, svg);
-  V.ring = el('path', { d: arcPath(233, A0, A0 + SWEEP), fill: 'none', stroke: COL.graylight, 'stroke-width': 2 }, m);        // arc_bg
-  V.ticks = el('g', {}, m);                                                                                                     // meter_ticks
-  for (let i = 0; i <= 88; i++) {
-    const a = A0 + i / 88 * SWEEP, [x1, y1] = pt(240, a), [x2, y2] = pt(203, a);
-    el('line', { x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1), stroke: COL.graylight, 'stroke-width': 3 }, V.ticks);
-  }
-  V.knobG = el('g', { style: 'transition: transform .5s cubic-bezier(.3,.7,.3,1)' }, m);                                       // current_temp_arc knob
-  el('circle', { cx: 233, cy: 0, r: 6, fill: '#fff' }, V.knobG);
-  V.diff = el('path', { fill: 'none', stroke: '#fff', 'stroke-width': 2 }, m);                                                  // diff_temp_arc
-  V.needleG = el('g', { style: 'transition: transform .5s cubic-bezier(.3,.7,.3,1)' }, m);                                     // set_temp_needle
-  el('line', { x1: 175, y1: 0, x2: 230, y2: 0, stroke: '#fff', 'stroke-width': 8 }, V.needleG);
-  V.disc = el('circle', { cx: 240, cy: 240, r: 175, fill: '#000', style: 'transition: fill .5s' }, m);                         // mode_bg
-  V.setTxt = text(m, 90); V.setTxt.setAttribute('x', 240); V.setTxt.setAttribute('y', 244);                                     // set_temp_roller
-  V.celsius = text(m, 24); V.celsius.setAttribute('x', 340); V.celsius.setAttribute('y', 197); V.celsius.textContent = '°C';   // celsius_label
-  V.modeTxt = text(m, 24); V.modeTxt.setAttribute('x', 240); V.modeTxt.setAttribute('y', 140);                                  // mode_label
-  V.curTxt = text(m, 24); V.curTxt.setAttribute('x', 240); V.curTxt.setAttribute('y', 360);                                     // current_temp_label
-  V.z1 = icon(m, 'floor1', 24); V.z2 = icon(m, 'floor2', 24);                                                                    // zone_1_label, zone_2_label
-  V.fanSmall = icon(m, 'fan-auto', 48);                                                                                          // fan_icon_label
-  V.fanBig = icon(m, 'fan-auto', 90);                                                                                            // big_fan_icon_label
-  V.wIcon = icon(m, 'sunny', 90);                                                                                                // weather_icon_label
-  V.wTemp = text(m, 90); V.wTemp.setAttribute('x', 240); V.wTemp.setAttribute('y', 244);
-  V.wFore = el('g', {}, m);
-  V.wFeel = text(m, 24); V.wFeel.setAttribute('x', 240); V.wFeel.setAttribute('y', 370);
-
-  /* menu pages share one drawing */
-  const mp = V.menu = el('g', { class: 'pg' }, svg);
-  V.mDate = text(mp, 24, 'start', COL.graydark); V.mDate.setAttribute('x', 30); V.mDate.setAttribute('y', 180);
-  V.mWIcon = icon(mp, 'sunny', 24); V.mWTxt = text(mp, 24, 'start'); V.mWTxt.setAttribute('x', 60); V.mWTxt.setAttribute('y', 213);
-  V.mIndoor = text(mp, 24, 'start', COL.graydark); V.mIndoor.setAttribute('x', 30); V.mIndoor.setAttribute('y', 250); V.mIndoor.textContent = 'INDOOR';
-  V.mIcon2 = icon(mp, 'floor2', 24); V.mIcon1 = icon(mp, 'floor1', 24);
-  V.mZ = el('g', {}, mp);
-  V.mSel = el('g', {}, mp);
-  V.mBtns = el('g', {}, mp);
+// Tell the surrounding page how tall to make the frame
+if (parent !== window) {
+  const wrap = document.querySelector('.wrap');
+  new ResizeObserver(() => parent.postMessage({ type: 'kh-demo-height', src: location.pathname, height: wrap.offsetHeight }, '*')).observe(wrap);
 }
 
-function setVisible(node, on) { node.style.opacity = on ? 1 : 0; node.style.pointerEvents = 'none'; }
-// A label made of text and icons side by side, centred or left aligned
-function runs(g, parts, size, x, y, align) {
-  g.replaceChildren();
-  const widths = parts.map((p) => (p.icon ? size * 0.95 : measure(p.t, size)));
-  const total = widths.reduce((a, b) => a + b, 0);
-  let cx = align === 'center' ? x - total / 2 : x;
-  parts.forEach((p, i) => {
-    if (p.icon) { const ic = icon(g, p.icon, size); ic.set(p.icon, cx + widths[i] / 2, y, '#fff'); }
-    else { const t = text(g, size, 'start'); t.setAttribute('x', cx); t.setAttribute('y', y); t.textContent = p.t; }
-    cx += widths[i];
-  });
-}
-
-function render() {
-  const onMain = page === 'main';
-  setVisible(V.main, onMain);
-  setVisible(V.menu, !onMain);
-  const mode = dev.mode;
-  const off = mode === 'off', fan = mode === 'fan_only';
-
-  /* --- main page --- */
-  V.disc.setAttribute('fill', DISC[mode]);
-  V.ticks.style.display = off ? 'none' : '';
-  const dial = !off && !fan;                          // roller, arc, needle, labels
-  V.knobG.style.display = dial ? '' : 'none';
-  V.needleG.style.display = dial ? '' : 'none';
-  V.diff.style.display = dial ? '' : 'none';
-  V.setTxt.style.display = dial ? '' : 'none';
-  V.celsius.style.display = dial ? '' : 'none';
-  V.curTxt.style.display = dial ? '' : 'none';
-  V.fanSmall.style.display = dial ? '' : 'none';
-  V.modeTxt.style.display = off ? 'none' : '';
-  V.z1.style.display = V.z2.style.display = off ? 'none' : '';
-  V.fanBig.style.display = fan ? '' : 'none';
-  for (const n of [V.wIcon, V.wTemp, V.wFore, V.wFeel]) n.style.display = off ? '' : 'none';
-
-  V.needleG.style.transform = `translate(240px,240px) rotate(${angleOf(dev.set)}deg)`;
-  V.knobG.style.transform = `translate(240px,240px) rotate(${angleOf(dev.cur)}deg)`;
-  const lo = Math.min(dev.set, dev.cur), hi = Math.max(dev.set, dev.cur);
-  V.diff.setAttribute('d', hi - lo < 0.01 ? '' : arcPath(230, angleOf(lo), angleOf(hi)));
-  V.setTxt.textContent = fmt1(dev.set);
-  V.modeTxt.textContent = MODE_TEXT[mode];
-  V.curTxt.textContent = `${fmt1(dev.cur)}°C`;
-  V.z1.set('floor1', 225, 330, dev.z1 === 'open' ? COL.white : COL.graydark);
-  V.z2.set('floor2', 255, 330, dev.z2 === 'open' ? COL.white : COL.graydark);
-  V.fanSmall.set(FAN_STATE_ICON[dev.fan], 240, 450, '#fff');
-  V.fanBig.set(FAN_STATE_ICON[dev.fan], 240, 240, '#fff');
-  const wi = WEATHER.find((w) => w[0] === dev.wIcon) || WEATHER[0];
-  V.wIcon.set(wi[1], 240, 140, '#fff');
-  V.wTemp.textContent = `${Math.round(dev.wTemp)}°C`;
-  V.wFeel.textContent = `Feels like ${Math.round(dev.wFeel)}°C`;
-  runs(V.wFore, [{ icon: 'therm-up' }, { t: ` ${Math.round(dev.wLow)}–${Math.round(dev.wHigh)}°C  ` }, { icon: 'rainy' }, { t: ` ${Math.round(dev.wRain)}%` }], 24, 240, 310, 'center');
-
-  /* --- led ring (rgb_ring) --- */
-  const c = RING[mode];
-  const led = c ? `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})` : 'transparent';
-  document.documentElement.style.setProperty('--led', c ? led.replace('rgb', 'rgba').replace(')', ',.55)') : 'transparent');
-  $('ledring').style.borderColor = led;
-
-  /* --- menu pages --- */
-  if (!onMain) {
-    const d = new Date();
-    V.mDate.textContent = `${d.toLocaleDateString('en-NZ', { weekday: 'short' }).toUpperCase()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    V.mWIcon.set(wi[1], 42, 213, '#fff');
-    V.mWTxt.textContent = `${Math.round(dev.wTemp)}°C`;
-    V.mIcon2.set('floor2', 42, 285, '#fff'); V.mIcon1.set('floor1', 42, 313, '#fff');
-    runs(V.mZ, [{ t: `${Math.round(dev.z2t)}°C ` }, { icon: 'drop' }, { t: ` ${Math.round(dev.z2h)}%` }], 24, 60, 285, 'start');
-    const l2 = V.mZ.appendChild(el('g'));
-    runs(l2, [{ t: `${Math.round(dev.z1t)}°C ` }, { icon: 'drop' }, { t: ` ${Math.round(dev.z1h)}%` }], 24, 60, 313, 'start');
-    const bs = buttons();
-    focusIdx = Math.min(focusIdx, bs.length - 1);
-    V.mBtns.replaceChildren();
-    bs.forEach((b, i) => {
-      const g = el('g', {}, V.mBtns);
-      const cx = 240 + b.x, cy = 240 + b.y;
-      el('circle', { cx, cy, r: 25, fill: 'none', stroke: i === focusIdx ? '#2196F3' : 'none', 'stroke-width': 3 }, g);
-      const ic = icon(g, b.icon, 48); ic.set(b.icon, cx, cy + 2, b.color);
-    });
-    // selected_menu_label: right aligned, centred about x=295
-    V.mSel.replaceChildren();
-    const lines = bs[focusIdx].label.split('\n');
-    const w = Math.max(...lines.map((s) => measure(s, 48)));
-    lines.forEach((s, i) => {
-      const t = text(V.mSel, 48, 'end'); t.setAttribute('x', 295 + w / 2); t.setAttribute('y', 240 + (i - (lines.length - 1) / 2) * 50); t.textContent = s;
-    });
-    $('where').textContent = `${{ menu: 'Menu', mode: 'Mode', preset: 'Presets', fan: 'Fan speed' }[page]}: ${bs[focusIdx].label.replace('\n', ' ')}`;
-  } else $('where').textContent = off ? 'Main screen: off, showing the weather' : fan ? 'Main screen: fan only' : `Main screen: target ${fmt1(dev.set)}°C`;
-
-  svg.setAttribute('aria-label', $('where').textContent);
-}
-
-/* ---------- The control panel on the right ---------- */
-function paintPanel() {
-  $('hMode').value = ha.mode; $('hSet').value = ha.set; $('hCur').value = ha.cur; $('hHum').value = ha.hum; $('hFan').value = ha.fan; $('hPreset').value = ha.preset;
-  $('vSet').textContent = `${fmt1(ha.set)}°C`; $('vCur').textContent = `${fmt1(ha.cur)}°C`; $('vHum').textContent = `${Math.round(ha.hum)}%`;
-  $('wIcon').value = ha.wIcon; $('wTemp').value = ha.wTemp; $('wFeel').value = ha.wFeel; $('wRain').value = ha.wRain; $('wLow').value = ha.wLow; $('wHigh').value = ha.wHigh;
-  $('vWt').textContent = `${ha.wTemp}°C`; $('vWf').textContent = `${ha.wFeel}°C`; $('vWr').textContent = `${ha.wRain}%`; $('vWl').textContent = `${ha.wLow}°C`; $('vWh').textContent = `${ha.wHigh}°C`;
-  $('z1').checked = ha.z1 === 'open'; $('z2').checked = ha.z2 === 'open';
-  $('vLat').textContent = `${lat} ms`;
-}
-function fromPanel(key, val, label) {
-  ha[key] = val;
-  if (key === 'mode' && val !== 'off') ha.lastMode = val;
-  log('note', `Home Assistant: ${label} is now ${val}`);
-  setTimeout(() => syncToDevice(), lat);
-  paintPanel();
-}
-function wirePanel() {
-  $('wIcon').innerHTML = WEATHER.map((w) => `<option value="${w[0]}">${w[2]}</option>`).join('');
-  const num = (id, key, label) => $(id).addEventListener('input', (e) => fromPanel(key, parseFloat(e.target.value), label));
-  $('hMode').addEventListener('change', (e) => fromPanel('mode', e.target.value, 'hvac mode'));
-  num('hSet', 'set', 'target'); num('hCur', 'cur', 'room temperature'); num('hHum', 'hum', 'humidity');
-  $('hFan').addEventListener('change', (e) => fromPanel('fan', e.target.value, 'fan mode'));
-  $('hPreset').addEventListener('change', (e) => fromPanel('preset', e.target.value, 'preset'));
-  $('wIcon').addEventListener('change', (e) => fromPanel('wIcon', e.target.value, 'weather icon'));
-  num('wTemp', 'wTemp', 'outside temperature'); num('wFeel', 'wFeel', 'feels like'); num('wRain', 'wRain', 'rain chance'); num('wLow', 'wLow', 'forecast low'); num('wHigh', 'wHigh', 'forecast high');
-  $('z1').addEventListener('change', (e) => fromPanel('z1', e.target.checked ? 'open' : 'closed', ENT.z1));
-  $('z2').addEventListener('change', (e) => fromPanel('z2', e.target.checked ? 'open' : 'closed', ENT.z2));
-  $('lat').addEventListener('input', (e) => { lat = parseInt(e.target.value, 10); $('vLat').textContent = `${lat} ms`; });
-  $('clear').addEventListener('click', () => { $('log').replaceChildren(); });
-  $('reset').addEventListener('click', () => { ha = initial(); dev = JSON.parse(JSON.stringify(ha)); page = 'main'; paintPanel(); render(); log('note', 'Everything reset'); });
-  $('cw').addEventListener('click', () => rotate(1));
-  $('ccw').addEventListener('click', () => rotate(-1));
-  $('push').addEventListener('click', () => push());
-}
-
-/* ---------- Pointer, wheel and keyboard on the dial ---------- */
-function wireDial() {
-  const d = $('device');
-  let wheelAcc = 0;
-  d.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    wheelAcc += e.deltaY;
-    while (Math.abs(wheelAcc) >= 40) { rotate(wheelAcc > 0 ? 1 : -1); wheelAcc -= Math.sign(wheelAcc) * 40; }
-  }, { passive: false });
-  let drag = null;
-  const ang = (e) => { const r = d.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
-  d.addEventListener('pointerdown', (e) => { d.setPointerCapture(e.pointerId); drag = { a: ang(e), acc: 0, moved: false, x: e.clientX, y: e.clientY }; d.focus({ preventScroll: true }); });
-  d.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    let da = ang(e) - drag.a; if (da > 180) da -= 360; if (da < -180) da += 360;
-    drag.a = ang(e); drag.acc += da;
-    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) drag.moved = true;
-    while (Math.abs(drag.acc) >= 18) { rotate(drag.acc > 0 ? 1 : -1); drag.acc -= Math.sign(drag.acc) * 18; }
-  });
-  const end = () => { if (drag && !drag.moved) push(); drag = null; };
-  d.addEventListener('pointerup', end);
-  d.addEventListener('pointercancel', () => { drag = null; });
-  d.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); rotate(1); }
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); rotate(-1); }
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); push(); }
-    else if (e.key === 'Escape' && page !== 'main') { e.preventDefault(); goMain(); }
-  });
-}
-
-/* ---------- The room warms and cools ---------- */
-setInterval(() => {
-  if (!$('drift').checked) return;
-  const target = (ha.mode === 'off' || ha.mode === 'fan_only') ? ha.wTemp : ha.set;
-  const rate = (ha.mode === 'off' || ha.mode === 'fan_only') ? 0.05 : ha.preset === 'boost' ? 0.2 : 0.1;
-  const heating = ha.mode === 'heat' || ha.mode === 'heat_cool';
-  const cooling = ha.mode === 'cool' || ha.mode === 'heat_cool';
-  let next = ha.cur;
-  if (ha.mode === 'off' || ha.mode === 'fan_only') next += Math.sign(target - ha.cur) * Math.min(rate, Math.abs(target - ha.cur));
-  else if ((ha.cur < target && heating) || (ha.cur > target && cooling)) next += Math.sign(target - ha.cur) * Math.min(rate, Math.abs(target - ha.cur));
-  else if (ha.mode === 'dry') next += Math.sign(target - ha.cur) * Math.min(rate / 2, Math.abs(target - ha.cur));
-  next = Math.round(next * 10) / 10;
-  if (next !== ha.cur) { ha.cur = next; setTimeout(() => syncToDevice(true), lat); paintPanel(); }
-}, 1500);
-setInterval(() => { if (page !== 'main') render(); }, 15000);   // the clock on the menu
-
-const q = new URLSearchParams(location.search);
-document.documentElement.dataset.theme = q.get('theme') || '';
-if (window.parent !== window) {
-  // Inside a page: hide the title (the page has its own) and tell the page how tall we are
-  document.querySelector('header.top h1').style.display = 'none';
-  document.querySelector('header.top .links').style.display = 'none';
-  document.documentElement.classList.add('embed');
-  const tell = () => parent.postMessage({ type: 'kh-demo-height', src: location.pathname, height: document.documentElement.scrollHeight }, '*');
-  new ResizeObserver(tell).observe(document.body); addEventListener('load', tell);
-}
-build(); wirePanel(); paintPanel(); render();
-log('note', 'Ready. This is a simulation: no real device or Home Assistant is involved.');
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>

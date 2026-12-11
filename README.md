@@ -29,4 +29,4 @@ A page shows a download panel with `<Downloads slug="find-my-phone" />` and the 
 
 ## The thermostat simulator
 
-`public/demos/rotary-thermostat/index.html` is a single file with no dependencies. It is embedded in `projects/rotary-thermostat.md` with `<DemoFrame>`, and also works on its own.
+`public/demos/rotary-thermostat/index.html` is a single file (its only outside request is Google Fonts). It is embedded in `projects/rotary-thermostat.md` with `<DemoFrame>`, and also works on its own.

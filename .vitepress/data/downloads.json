@@ -558,74 +558,64 @@
   }
  },
  "rotary-thermostat": {
-  "title": "Rotary thermostat",
-  "repo": "Rotary-Display-Thermostat-ZX2D10GE01R-V484",
+  "title": "nESP rotary thermostat",
+  "repo": "",
   "dir": "",
   "files": [
    {
-    "path": "nesp.yaml",
-    "name": "nesp.yaml",
-    "what": "The main ESPHome file: pins, display, rotary encoder, buttons and the Home Assistant entities.",
-    "where": "Your ESPHome folder",
-    "group": "ESPHome",
-    "size": 22478,
-    "repoPath": "nesp.yaml",
-    "source": "GitHub"
-   },
-   {
-    "path": "nesp/_neo-nesp_UI.yaml",
-    "name": "_neo-nesp_UI.yaml",
-    "what": "The LVGL screens and the scripts that update them. Included by nesp.yaml.",
-    "where": "Your ESPHome folder, keep the nesp/ path",
-    "group": "ESPHome",
-    "size": 48272,
-    "repoPath": "nesp/_neo-nesp_UI.yaml",
-    "source": "GitHub"
-   },
-   {
-    "path": "nesp/colors/homeassistant",
-    "name": "homeassistant",
-    "what": "The Home Assistant colour palette. Included by nesp.yaml.",
-    "where": "Your ESPHome folder, keep the nesp/colors/ path",
-    "group": "ESPHome",
-    "size": 2372,
-    "repoPath": "nesp/colors/homeassistant",
-    "source": "GitHub"
-   },
-   {
-    "path": "nesp/fonts/materialdesignicons-webfont.ttf",
-    "name": "materialdesignicons-webfont.ttf",
-    "what": "Material Design Icons font for the icons on the screen.",
-    "where": "fonts/ next to nesp.yaml",
-    "group": "ESPHome",
-    "size": 1307660,
-    "repoPath": "nesp/fonts/materialdesignicons-webfont.ttf",
-    "source": "GitHub"
-   },
-   {
-    "path": "common.yaml",
-    "name": "common.yaml",
-    "what": "Starter for the file nesp.yaml expects: logger, API, OTA and Wi-Fi. Edit it.",
-    "where": "Next to nesp.yaml",
-    "group": "ESPHome",
-    "size": 785,
+    "path": "nesp-thermostat.yaml",
+    "name": "nesp-thermostat.yaml",
+    "what": "The whole thermostat in one ESPHome file.",
+    "where": "A new device in ESPHome",
+    "group": "Install this",
+    "size": 52586,
     "repoPath": null,
     "source": "this site"
    },
    {
     "path": "secrets.yaml",
     "name": "secrets.yaml",
-    "what": "Example secrets file. Replace the values.",
-    "where": "Next to nesp.yaml",
-    "group": "ESPHome",
-    "size": 341,
+    "what": "Example secrets. Replace the values.",
+    "where": "Your ESPHome secrets",
+    "group": "Install this",
+    "size": 343,
+    "repoPath": null,
+    "source": "this site"
+   },
+   {
+    "path": "source/thermostat.yaml",
+    "name": "thermostat.yaml",
+    "what": "The ESPHome setup without the screen code.",
+    "where": "Any folder",
+    "group": "Source, only to change the screens",
+    "size": 19440,
+    "repoPath": null,
+    "source": "this site"
+   },
+   {
+    "path": "source/nesp_ui.h",
+    "name": "nesp_ui.h",
+    "what": "The screens and knob behaviour.",
+    "where": "The same folder",
+    "group": "Source, only to change the screens",
+    "size": 32693,
+    "repoPath": null,
+    "source": "this site"
+   },
+   {
+    "path": "source/build.py",
+    "name": "build.py",
+    "what": "Joins the two into the single file.",
+    "where": "The same folder",
+    "group": "Source, only to change the screens",
+    "size": 1258,
     "repoPath": null,
     "source": "this site"
    }
   ],
   "zip": {
    "name": "rotary-thermostat.zip",
-   "size": 624027
+   "size": 32182
   }
  },
  "rotary-clock": {

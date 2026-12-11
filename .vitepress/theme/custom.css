@@ -154,3 +154,10 @@ h1, h2, h3, .VPHero .name, .VPHero .text, .VPFeature .title { font-family: var(-
 
 /* A step list with numbers, used on the how-to pages */
 .kh-edit { margin: 16px 0; }
+
+/* A grid of round screen pictures: <div class="kh-screens"><figure>…</figure></div> */
+.kh-screens { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 14px; margin: 20px 0 28px; }
+.kh-screens figure { margin: 0; text-align: center; }
+.kh-screens img { width: 100%; height: auto; border-radius: 50%; box-shadow: 0 0 0 4px #1b2126, 0 10px 18px -8px rgba(0, 0, 0, .5); }
+.kh-screens figcaption { margin-top: 8px; font-size: 13.5px; color: var(--vp-c-text-2); }
+@media (max-width: 560px) { .kh-screens { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

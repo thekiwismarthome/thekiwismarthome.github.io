@@ -114,17 +114,15 @@ export const DOWNLOADS = {
   },
 
   'rotary-thermostat': {
-    title: 'Rotary thermostat',
-    repo: 'Rotary-Display-Thermostat-ZX2D10GE01R-V484', dir: '',
-    files: [
-      ['nesp.yaml', 'The main ESPHome file: pins, display, rotary encoder, buttons and the Home Assistant entities.', 'Your ESPHome folder', 'ESPHome'],
-      ['nesp/_neo-nesp_UI.yaml', 'The LVGL screens and the scripts that update them. Included by nesp.yaml.', 'Your ESPHome folder, keep the nesp/ path', 'ESPHome'],
-      ['nesp/colors/homeassistant', 'The Home Assistant colour palette. Included by nesp.yaml.', 'Your ESPHome folder, keep the nesp/colors/ path', 'ESPHome'],
-      ['nesp/fonts/materialdesignicons-webfont.ttf', 'Material Design Icons font for the icons on the screen.', 'fonts/ next to nesp.yaml', 'ESPHome'],
-    ],
+    title: 'nESP rotary thermostat',
+    repo: '', dir: '',
+    files: [],
     local: [
-      ['common.yaml', 'Starter for the file nesp.yaml expects: logger, API, OTA and Wi-Fi. Edit it.', 'Next to nesp.yaml', 'ESPHome'],
-      ['secrets.yaml', 'Example secrets file. Replace the values.', 'Next to nesp.yaml', 'ESPHome'],
+      ['nesp-thermostat.yaml', 'The whole thermostat in one ESPHome file.', 'A new device in ESPHome', 'Install this'],
+      ['secrets.yaml', 'Example secrets. Replace the values.', 'Your ESPHome secrets', 'Install this'],
+      ['source/thermostat.yaml', 'The ESPHome setup without the screen code.', 'Any folder', 'Source, only to change the screens'],
+      ['source/nesp_ui.h', 'The screens and knob behaviour.', 'The same folder', 'Source, only to change the screens'],
+      ['source/build.py', 'Joins the two into the single file.', 'The same folder', 'Source, only to change the screens'],
     ],
   },
 

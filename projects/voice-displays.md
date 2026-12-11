@@ -35,8 +35,8 @@ The [NSPanel keep-alive](/extras/nspanel-view-assist) automation relaunches View
 
 Nest-style thermostats and controls on cheap rotary displays, running ESPHome with LVGL.
 
-- **nESP.** A Nest Thermostat clone on a 2.1 inch Smart Panlee rotary screen (ZX2D10GE01R-V4848) with an ESP32-S3 (WT32-S3-WROVER-N16R8). Based on [velijv/nesp](https://github.com/velijv/nesp), which is for the 2.4 inch screen. **Not working yet.**
-- **[Rotary display thermostat](/projects/rotary-thermostat).** An LVGL thermostat on the same display with an ST7701S screen. **Try it in the browser**, then download the config.
+- **[nESP rotary thermostat](/projects/rotary-thermostat).** A redesigned thermostat on a 2.1 inch Smart Panlee rotary screen (ZX2D10GE01R-V4848) with an ESP32-S3. **Try it in the browser**, then download the config.
+- **nESP, first attempt.** An early try based on [velijv/nesp](https://github.com/velijv/nesp), which is for the 2.4 inch screen. It never worked.
 - **Rotary display clock, heat pump and light dimmer.** Still in development, with a to-do list for screen burn-in, a weather page and visualisations.
 
 <div class="kh-meta">
